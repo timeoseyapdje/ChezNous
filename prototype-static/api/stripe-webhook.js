@@ -36,7 +36,7 @@ module.exports = async (req, res) => {
     if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
       // Les paiements de la démo passent par le même compte Stripe : ils n'ont pas d'acheteur réel et ne sont pas enregistrés.
       const meta = event.data.object.metadata || {};
-      if (meta.app_mode !== 'demo' && meta.buyer_id) {
+      if (meta.app_mode !== 'demo' && (meta.buyer_id || meta.guest === '1')) {
         if (meta.kind === 'seller_plan') {
           const session = await retrievePlanSession(event.data.object.id);
           if (isPlanSession(session) && session.payment_status === 'paid') await recordSellerPlan(session);

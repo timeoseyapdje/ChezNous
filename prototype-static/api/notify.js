@@ -120,8 +120,8 @@ async function dailyJob(req) {
   // Rappels : réservations payées dont le créneau tombe dans les 36 prochaines heures (la tâche passe une fois par jour).
   const now = new Date();
   const until = new Date(now.getTime() + 36 * 3600 * 1000);
-  const due = await supabaseRest('GET',
-    `orders?status=eq.confirmee&reminder_sent_at=is.null&slot_at=gte.${now.toISOString()}&slot_at=lte.${until.toISOString()}&select=order_number,buyer_id,seller_id,seller_name,items,slot,amount_cad,payment_method&limit=200`);
+  const due = await supabaseRest('GET', `orders?status=eq.confirmee&reminder_sent_at=is.null&slot_at=gte.${now.toISOString()}&slot_at=lte.${until.toISOString()}&select=guest_email,order_number,buyer_id,seller_id,seller_name,items,slot,amount_cad,payment_method&limit=200`).catch(() => supabaseRest('GET',
+    `orders?status=eq.confirmee&reminder_sent_at=is.null&slot_at=gte.${now.toISOString()}&slot_at=lte.${until.toISOString()}&select=order_number,buyer_id,seller_id,seller_name,items,slot,amount_cad,payment_method&limit=200`));
   let reminders = 0;
   for (const o of due || []) {
     await email.bookingReminder(o).catch(e => console.error('rappel:', e.message));

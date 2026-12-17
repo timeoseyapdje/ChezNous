@@ -5,5 +5,6 @@ Disallow: /tableau-de-bord.html
 Disallow: /profil.html
 Disallow: /messagerie.html
 Disallow: /mes-commandes.html
+Disallow: /commande-confirmee.html
 
 Sitemap: https://www.akwaone.ca/sitemap.xml

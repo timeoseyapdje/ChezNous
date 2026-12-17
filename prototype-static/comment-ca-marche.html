@@ -26,13 +26,13 @@
 <meta name="twitter:title" content="Comment ça marche — AkwaOne">
 <meta name="twitter:description" content="Comment fonctionne AkwaOne : trouver un produit ou un service, payer en toute sécurité, recevoir sa commande ou son rendez-vous, et vendre à son tour.">
 <meta name="twitter:image" content="https://www.akwaone.ca/assets/logos/akwaone-og.png">
-<link rel="stylesheet" href="assets/tailwind.css?v=20261125a">
+<link rel="stylesheet" href="assets/tailwind.css?v=20261217a">
 <script src="assets/lucide.min.js"></script>
-<script src="assets/i18n-en.js?v=20261125a"></script>
-<script src="assets/catalog.js?v=20261125a"></script>
-<script src="assets/shared.js?v=20261125a"></script>
+<script src="assets/i18n-en.js?v=20261217a"></script>
+<script src="assets/catalog.js?v=20261217a"></script>
+<script src="assets/shared.js?v=20261217a"></script>
 <script src="assets/vendor/supabase-2.45.4.js"></script>
-<script src="assets/auth.js?v=20261125a"></script>
+<script src="assets/auth.js?v=20261217a"></script>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 *{scroll-behavior:smooth}
@@ -47,24 +47,29 @@ body{background:#FFFFFF;color:#131A17}
 
 <main class="max-w-[960px] mx-auto px-4 md:px-6 py-12">
   <h1 class="font-display font-bold text-3xl md:text-4xl">Comment ça marche</h1>
-  <p class="text-[15px] opacity-70 mt-3 max-w-[640px]">AkwaOne connecte directement les acheteurs aux vendeurs indépendants de la diaspora africaine, partout au Canada. Voici comment se déroule une commande, de la recherche au paiement.</p>
+  <p class="text-[15px] opacity-70 mt-3 max-w-[640px]">AkwaOne connecte directement les acheteurs aux vendeurs indépendants de toutes les cultures à Bathurst, Moncton, Shippagan et Tracadie. Voici comment se déroule une commande, de la recherche au paiement.</p>
 
   <h2 class="font-display font-bold text-xl mt-10">Pour les acheteurs</h2>
-  <div class="grid md:grid-cols-3 gap-4 mt-4">
-    <div class="bg-white border border-line rounded-2xl p-5">
+  <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
+    <div id="ville" class="bg-white border border-line rounded-2xl p-5 scroll-mt-24">
+      <div class="w-10 h-10 rounded-full bg-forest/10 flex items-center justify-center"><i data-lucide="map-pin" class="w-5 h-5 text-forest"></i></div>
+      <div class="font-semibold text-sm mt-3">1. Choisissez une ville</div>
+      <p class="text-xs opacity-60 mt-1">En haut de la page, choisissez Bathurst, Moncton, Shippagan ou Tracadie. Les vendeurs et les délais s'adaptent à votre ville.</p>
+    </div>
+    <div id="vendeur" class="bg-white border border-line rounded-2xl p-5 scroll-mt-24">
       <div class="w-10 h-10 rounded-full bg-forest/10 flex items-center justify-center"><i data-lucide="search" class="w-5 h-5 text-forest"></i></div>
-      <div class="font-semibold text-sm mt-3">1. Cherchez</div>
-      <p class="text-xs opacity-60 mt-1">Parcourez les catégories ou utilisez la recherche pour trouver un produit ou un service près de chez vous.</p>
+      <div class="font-semibold text-sm mt-3">2. Trouvez un vendeur</div>
+      <p class="text-xs opacity-60 mt-1">Parcourez les catégories ou tapez un mot dans la recherche : les produits correspondants s'affichent pendant la saisie. Chaque fiche montre le prix, les rabais, le stock restant et les avis.</p>
     </div>
-    <div class="bg-white border border-line rounded-2xl p-5">
-      <div class="w-10 h-10 rounded-full bg-forest/10 flex items-center justify-center"><i data-lucide="shopping-cart" class="w-5 h-5 text-forest"></i></div>
-      <div class="font-semibold text-sm mt-3">2. Commandez ou réservez</div>
-      <p class="text-xs opacity-60 mt-1">Ajoutez un produit au panier ou réservez un créneau de service directement sur la fiche du vendeur.</p>
+    <div id="commander" class="bg-white border border-line rounded-2xl p-5 scroll-mt-24">
+      <div class="w-10 h-10 rounded-full bg-coral/10 flex items-center justify-center"><i data-lucide="shopping-cart" class="w-5 h-5 text-coral"></i></div>
+      <div class="font-semibold text-sm mt-3">3. Commandez ou réservez</div>
+      <p class="text-xs opacity-60 mt-1">Ajoutez un produit au panier ou réservez un créneau de service. Payez par Stripe, avec votre compte ou en tant qu'invité, sans inscription. Prix en dollars canadiens.</p>
     </div>
-    <div class="bg-white border border-line rounded-2xl p-5">
-      <div class="w-10 h-10 rounded-full bg-coral/10 flex items-center justify-center"><i data-lucide="lock" class="w-5 h-5 text-coral"></i></div>
-      <div class="font-semibold text-sm mt-3">3. Payez en sécurité</div>
-      <p class="text-xs opacity-60 mt-1">Le paiement est traité par Stripe. Vous recevez un reçu automatique et pouvez suivre votre commande dans votre espace.</p>
+    <div id="suivre" class="bg-white border border-line rounded-2xl p-5 scroll-mt-24">
+      <div class="w-10 h-10 rounded-full bg-forest/10 flex items-center justify-center"><i data-lucide="package-check" class="w-5 h-5 text-forest"></i></div>
+      <div class="font-semibold text-sm mt-3">4. Suivez la commande</div>
+      <p class="text-xs opacity-60 mt-1">Reçu et code de réception par courriel, statut et suivi du colis dans Mes commandes. Donnez le code au vendeur seulement à la réception.</p>
     </div>
   </div>
 
@@ -105,7 +110,7 @@ body{background:#FFFFFF;color:#131A17}
     <div class="grid md:grid-cols-3 gap-8 text-sm">
       <div>
         <div class="flex items-center gap-2 font-display font-bold text-lg"><img src="assets/logos/akwaone-icone.svg" alt="" width="32" height="32" class="w-8 h-8 rounded-lg"> AkwaOne</div>
-        <p class="opacity-60 mt-3 leading-relaxed">Boutique en ligne et marketplace de la diaspora africaine, active partout au Canada.</p>
+        <p class="opacity-60 mt-3 leading-relaxed">Many cultures, one market. Boutique en ligne et marketplace à Bathurst, Moncton, Shippagan et Tracadie (Nouveau-Brunswick).</p>
       </div>
       <div>
         <div class="font-semibold">Explorer</div>
@@ -134,7 +139,7 @@ body{background:#FFFFFF;color:#131A17}
         </ul>
       </div>
     </div>
-    <div class="mt-8 pt-6 border-t border-line text-xs opacity-50">© 2026 AJ Cleaning. Tous droits réservés.</div>
+    <div class="mt-8 pt-6 border-t border-line text-xs opacity-50">© 2026 AkwaOne. Tous droits réservés.</div>
   </div>
 </footer>
 

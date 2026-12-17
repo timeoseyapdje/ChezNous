@@ -4,9 +4,12 @@ const { requireUser, supabaseRest } = require('./_supabase');
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return send(res, 405, { error: 'Méthode non autorisée' });
   try {
-    // La démo se paie sans compte (Stripe en mode test) ; le site réel exige une session Supabase.
-    const user = IS_DEMO ? null : await requireUser(req);
     const body = await readJson(req);
+    // La démo se paie sans compte (Stripe en mode test). Site réel : un membre connecté, ou un invité qui l'a choisi
+    // (Stripe lui demande alors son courriel, son téléphone et son adresse de livraison).
+    const hasToken = (req.headers.authorization || '').startsWith('Bearer ');
+    const user = IS_DEMO ? null : (hasToken || !body.guest ? await requireUser(req) : null);
+    const guest = !IS_DEMO && !user;
     const mode = body.mode === 'booking' ? 'booking' : 'cart';
     const { lines, fees, shippingBySeller } = await priceOrder(mode, body.items);
     if (user && lines.some(l => l.listing.sellerId === user.id)) return send(res, 400, { error: 'Vous ne pouvez pas acheter votre propre annonce.' });
@@ -67,12 +70,18 @@ module.exports = async (req, res) => {
       customer_email: !customer && user ? user.email : undefined,
       client_reference_id: user ? user.id : undefined,
       locale: body.lang === 'en' ? 'en' : 'fr',
-      success_url: `${origin}/mes-commandes.html?paiement=ok&session_id={CHECKOUT_SESSION_ID}`,
+      // Un invité n'a pas d'espace « Mes commandes » : il arrive sur une page de confirmation dédiée.
+      success_url: guest
+        ? `${origin}/commande-confirmee.html?session_id={CHECKOUT_SESSION_ID}`
+        : `${origin}/mes-commandes.html?paiement=ok&session_id={CHECKOUT_SESSION_ID}`,
+      shipping_address_collection: guest && mode === 'cart' ? { allowed_countries: ['CA'] } : undefined,
+      phone_number_collection: guest ? { enabled: true } : undefined,
       cancel_url: `${origin}/marketplace.html?paiement=annule`,
       metadata: {
         mode,
         app_mode: IS_DEMO ? 'demo' : 'real',
         buyer_id: user ? user.id : undefined,
+        guest: guest ? '1' : undefined,
         items,
         slot,
         slot_at: slotAt || undefined,

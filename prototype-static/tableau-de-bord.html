@@ -11,13 +11,13 @@
 <meta name="theme-color" content="#131A17">
 <meta name="robots" content="noindex">
 <meta name="description" content="Tableau de bord AkwaOne : gérez vos annonces, vos commandes, vos statistiques de vente et l'espace administrateur.">
-<link rel="stylesheet" href="assets/tailwind.css?v=20261125a">
+<link rel="stylesheet" href="assets/tailwind.css?v=20261217a">
 <script src="assets/lucide.min.js"></script>
-<script src="assets/i18n-en.js?v=20261125a"></script>
-<script src="assets/catalog.js?v=20261125a"></script>
-<script src="assets/shared.js?v=20261125a"></script>
+<script src="assets/i18n-en.js?v=20261217a"></script>
+<script src="assets/catalog.js?v=20261217a"></script>
+<script src="assets/shared.js?v=20261217a"></script>
 <script src="assets/vendor/supabase-2.45.4.js"></script>
-<script src="assets/auth.js?v=20261125a"></script>
+<script src="assets/auth.js?v=20261217a"></script>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 *{scroll-behavior:smooth}
@@ -82,9 +82,19 @@ body{background:#FFFFFF;color:#131A17}
         <div id="addItemForm" class="hidden mt-4 bg-sand rounded-2xl p-4 space-y-3">
           <div id="itemFormTitle" class="font-semibold text-sm">Nouvelle annonce</div>
           <div class="grid md:grid-cols-2 gap-3">
-            <input id="itemName" placeholder="Nom du produit ou service" class="border border-line rounded-xl px-3 py-2 text-sm outline-none">
-            <input id="itemPrice" type="number" min="0" placeholder="Prix (CAD)" aria-label="Prix (CAD)" class="border border-line rounded-xl px-3 py-2 text-sm outline-none">
-            <input id="itemShipping" type="number" min="0" max="500" step="0.01" placeholder="Frais de livraison (CAD) — 0 = offerte" aria-label="Frais de livraison (CAD)" class="border border-line rounded-xl px-3 py-2 text-sm outline-none" style="grid-column:1/-1">
+            <input id="itemName" placeholder="Nom du produit ou service" class="border border-line rounded-xl px-3 py-2 text-sm outline-none" style="grid-column:1/-1">
+            <input id="itemPrice" type="number" min="0" step="0.01" placeholder="Prix de vente (CAD)" aria-label="Prix de vente (CAD)" class="border border-line rounded-xl px-3 py-2 text-sm outline-none">
+            <input id="itemCompareAt" type="number" min="0" step="0.01" placeholder="Prix avant rabais (optionnel)" aria-label="Prix avant rabais (CAD), affiché barré" title="Rempli : l'annonce s'affiche en rabais (« Maintenant » / « Était »)." class="border border-line rounded-xl px-3 py-2 text-sm outline-none">
+            <input id="itemShipping" type="number" min="0" max="500" step="0.01" placeholder="Frais de livraison (CAD) — 0 = offerte" aria-label="Frais de livraison (CAD)" class="border border-line rounded-xl px-3 py-2 text-sm outline-none">
+            <select id="itemCity" aria-label="Ville" class="border border-line rounded-xl px-3 py-2 text-sm outline-none bg-white"></select>
+          </div>
+          <div class="grid md:grid-cols-3 gap-3">
+            <input id="itemStock" type="number" min="0" step="1" placeholder="Quantité en stock" aria-label="Quantité en stock (vide = non suivie)" title="Vide : stock non suivi. La quantité baisse automatiquement à chaque vente." class="border border-line rounded-xl px-3 py-2 text-sm outline-none">
+            <input id="itemLowStock" type="number" min="0" step="1" placeholder="Alerte stock bas à…" aria-label="Seuil d'alerte de stock bas" title="Vous êtes averti ici quand le stock atteint ce seuil." class="border border-line rounded-xl px-3 py-2 text-sm outline-none">
+            <div class="flex gap-2">
+              <input id="itemSku" maxlength="40" placeholder="Code produit" aria-label="Code produit (optionnel)" class="flex-1 min-w-0 border border-line rounded-xl px-3 py-2 text-sm outline-none font-mono">
+              <button type="button" onclick="generateSku()" title="Créer un code produit" aria-label="Créer un code produit" class="shrink-0 w-10 border border-line rounded-xl bg-white flex items-center justify-center hover:bg-sand"><i data-lucide="wand-2" class="w-4 h-4"></i></button>
+            </div>
           </div>
           <div class="grid md:grid-cols-2 gap-3">
             <select id="itemCat" class="border border-line rounded-xl px-3 py-2 text-sm outline-none bg-white"></select>
@@ -93,19 +103,23 @@ body{background:#FFFFFF;color:#131A17}
               <option value="service">Service</option>
             </select>
           </div>
+          <div>
           <label data-photo-zone class="relative flex items-center gap-3 w-full border-2 border-dashed border-line rounded-xl px-3 py-3 bg-white cursor-pointer hover:border-forest">
-            <input id="itemCover" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewListingImage(this)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
-            <img class="hidden w-14 h-14 rounded-lg object-cover shrink-0" alt="">
-            <span class="w-10 h-10 rounded-full bg-sand flex items-center justify-center shrink-0"><i data-lucide="image-plus" class="w-5 h-5"></i></span>
-            <span class="text-sm min-w-0"><span data-photo-label data-empty="Déposer une photo (optionnel)" class="font-semibold block truncate">Déposer une photo (optionnel)</span><span class="text-xs opacity-60">Cliquez ou glissez une image — JPG, PNG ou WebP, 10 Mo max</span></span>
+            <input id="itemCover" type="file" multiple accept="image/jpeg,image/png,image/webp" onchange="previewListingImages(this)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+            <span class="w-10 h-10 rounded-full bg-sand flex items-center justify-center shrink-0"><i data-lucide="images" class="w-5 h-5"></i></span>
+            <span class="text-sm min-w-0"><span data-photo-label data-empty="Déposer jusqu'à 6 photos (optionnel)" class="font-semibold block truncate">Déposer jusqu'à 6 photos (optionnel)</span><span class="text-xs opacity-60">Cliquez ou glissez vos images — la première sert de couverture. JPG, PNG ou WebP, 10 Mo max</span></span>
           </label>
-          <div id="itemCurrentPhoto" class="hidden flex items-center gap-2 text-xs opacity-70"><img class="w-10 h-10 rounded-lg object-cover" alt=""> Photo actuelle — déposez-en une autre pour la remplacer</div>
+          <div data-photo-strip class="hidden flex gap-2 mt-2 overflow-x-auto"></div>
+          </div>
+          <div id="itemCurrentPhoto" class="hidden text-xs opacity-70"><div class="flex gap-2 flex-wrap" data-current></div><div class="mt-1">Photos actuelles — déposez-en d'autres pour les remplacer</div></div>
           <textarea id="itemDesc" maxlength="2000" placeholder="Description (optionnel)" class="w-full border border-line rounded-xl px-3 py-2 text-sm outline-none h-20"></textarea>
           <div class="flex gap-2">
             <button id="itemSubmit" onclick="addSellerItem()" class="bg-ink text-white text-sm font-bold px-4 py-2 rounded-full">Publier l'annonce</button>
+            <button id="itemDraft" onclick="addSellerItem(true)" class="text-sm font-semibold px-4 py-2 rounded-full border border-ink bg-white flex items-center gap-1"><i data-lucide="save" class="w-4 h-4"></i> Enregistrer en brouillon</button>
             <button onclick="toggleAddItemForm()" class="text-sm font-semibold px-4 py-2 rounded-full border border-line">Annuler</button>
           </div>
         </div>
+        <div id="lowStockAlert" class="hidden mt-4"></div>
         <div id="sellerCatalogList" class="mt-4 space-y-3"></div>
       </div>
 
@@ -174,15 +188,21 @@ body{background:#FFFFFF;color:#131A17}
       <div id="boutiqueForm" class="hidden mt-4 bg-sand rounded-2xl p-4 space-y-3">
         <div class="grid md:grid-cols-2 gap-3">
           <input id="bName" placeholder="Nom du produit" maxlength="120" class="border border-line rounded-xl px-3 py-2 text-sm outline-none">
-          <input id="bPrice" type="number" min="0" step="0.01" placeholder="Prix (CAD)" class="border border-line rounded-xl px-3 py-2 text-sm outline-none">
+          <input id="bPrice" type="number" min="0" step="0.01" placeholder="Prix de vente (CAD)" class="border border-line rounded-xl px-3 py-2 text-sm outline-none">
+          <input id="bCompareAt" type="number" min="0" step="0.01" placeholder="Prix avant rabais (optionnel)" class="border border-line rounded-xl px-3 py-2 text-sm outline-none">
+          <input id="bSku" maxlength="40" placeholder="Code produit" class="border border-line rounded-xl px-3 py-2 text-sm outline-none font-mono">
+          <input id="bStock" type="number" min="0" step="1" placeholder="Quantité en stock" class="border border-line rounded-xl px-3 py-2 text-sm outline-none">
+          <input id="bLowStock" type="number" min="0" step="1" placeholder="Alerte stock bas à…" class="border border-line rounded-xl px-3 py-2 text-sm outline-none">
         </div>
         <select id="bCat" class="w-full border border-line rounded-xl px-3 py-2 text-sm outline-none bg-white"></select>
+        <div>
         <label data-photo-zone class="relative flex items-center gap-3 w-full border-2 border-dashed border-line rounded-xl px-3 py-3 bg-white cursor-pointer hover:border-forest">
-            <input id="bCover" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewListingImage(this)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
-            <img class="hidden w-14 h-14 rounded-lg object-cover shrink-0" alt="">
-            <span class="w-10 h-10 rounded-full bg-sand flex items-center justify-center shrink-0"><i data-lucide="image-plus" class="w-5 h-5"></i></span>
-            <span class="text-sm min-w-0"><span data-photo-label data-empty="Déposer une photo (optionnel)" class="font-semibold block truncate">Déposer une photo (optionnel)</span><span class="text-xs opacity-60">Cliquez ou glissez une image — JPG, PNG ou WebP, 10 Mo max</span></span>
+            <input id="bCover" type="file" multiple accept="image/jpeg,image/png,image/webp" onchange="previewListingImages(this)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+            <span class="w-10 h-10 rounded-full bg-sand flex items-center justify-center shrink-0"><i data-lucide="images" class="w-5 h-5"></i></span>
+            <span class="text-sm min-w-0"><span data-photo-label data-empty="Déposer jusqu'à 6 photos (optionnel)" class="font-semibold block truncate">Déposer jusqu'à 6 photos (optionnel)</span><span class="text-xs opacity-60">La première sert de couverture — JPG, PNG ou WebP, 10 Mo max</span></span>
           </label>
+        <div data-photo-strip class="hidden flex gap-2 mt-2 overflow-x-auto"></div>
+        </div>
         <textarea id="bDesc" placeholder="Description" maxlength="2000" class="w-full border border-line rounded-xl px-3 py-2 text-sm outline-none h-20"></textarea>
         <div class="flex gap-2">
           <button onclick="addBoutiqueProduct()" class="bg-ink text-white text-sm font-bold px-4 py-2 rounded-full">Publier dans la boutique</button>
@@ -262,7 +282,7 @@ body{background:#FFFFFF;color:#131A17}
         <h2 class="font-display font-bold text-lg">Outils de contrôle propulsés par Nkap Control</h2>
       </div>
       <p class="text-xs opacity-70 mt-2 leading-relaxed">Vérification automatisée des vendeurs, plafonds de transaction, détection d'anomalies et paiement séquestre sont opérés avec les outils de <b>Nkap Control</b>, en complément de Stripe Radar et Supabase pour l'infrastructure de paiement. Modération de contenu assistée par l'API Claude (Anthropic).</p>
-      <div class="text-[11px] opacity-50 mt-3">Services fournis par des tiers indépendants d'AJ Cleaning</div>
+      <div class="text-[11px] opacity-50 mt-3">Services fournis par des tiers indépendants d'AkwaOne</div>
     </div>
   </div>
 </main>
@@ -272,7 +292,7 @@ body{background:#FFFFFF;color:#131A17}
     <div class="grid md:grid-cols-3 gap-8 text-sm">
       <div>
         <div class="flex items-center gap-2 font-display font-bold text-lg"><img src="assets/logos/akwaone-icone.svg" alt="" width="32" height="32" class="w-8 h-8 rounded-lg"> AkwaOne</div>
-        <p class="opacity-60 mt-3 leading-relaxed">Boutique en ligne et marketplace de la diaspora africaine, active partout au Canada.</p>
+        <p class="opacity-60 mt-3 leading-relaxed">Many cultures, one market. Boutique en ligne et marketplace à Bathurst, Moncton, Shippagan et Tracadie (Nouveau-Brunswick).</p>
       </div>
       <div>
         <div class="font-semibold">Explorer</div>
@@ -301,7 +321,7 @@ body{background:#FFFFFF;color:#131A17}
         </ul>
       </div>
     </div>
-    <div class="mt-8 pt-6 border-t border-line text-xs opacity-50">© 2026 AJ Cleaning. Tous droits réservés.</div>
+    <div class="mt-8 pt-6 border-t border-line text-xs opacity-50">© 2026 AkwaOne. Tous droits réservés.</div>
   </div>
 </footer>
 
@@ -367,7 +387,9 @@ const SELLER_ORDER_COLUMNS = 'order_number, buyer_id, items, slot, details, subt
 async function loadSellerData(){
   if(IS_DEMO || !sb || !sellerUserId) return;
   const [listings, orders, plan, official] = await Promise.all([
-    sb.from('listings').select(LISTING_COLUMNS + ', shipping_cad').eq('seller_id', sellerUserId).eq('active', true).order('created_at', { ascending:false })
+    // Annonces publiées et brouillons (migration 0017) ; sans la migration, seulement les annonces publiées.
+    sb.from('listings').select(LISTING_COLUMNS + ', shipping_cad, ' + LISTING_REV00_COLUMNS).eq('seller_id', sellerUserId).or('active.eq.true,draft.eq.true').order('created_at', { ascending:false })
+      .then(r=> r.error ? sb.from('listings').select(LISTING_COLUMNS + ', shipping_cad').eq('seller_id', sellerUserId).eq('active', true).order('created_at', { ascending:false }) : r)
       .then(r=> r.error ? sb.from('listings').select(LISTING_COLUMNS).eq('seller_id', sellerUserId).eq('active', true).order('created_at', { ascending:false }) : r),
     sb.from('orders').select(SELLER_ORDER_COLUMNS + ', channel, payout_status, payout_amount_cad, shipping_cad, tracking_number, tracking_carrier').eq('seller_id', sellerUserId).order('created_at', { ascending:false })
       .then(r=> r.error ? sb.from('orders').select(SELLER_ORDER_COLUMNS + ', channel, payout_status, payout_amount_cad').eq('seller_id', sellerUserId).order('created_at', { ascending:false }) : r) // sans migration 0016
@@ -427,17 +449,36 @@ function renderSellerView(){
   const catSel = document.getElementById('itemCat');
   if(!catSel.options.length) catSel.innerHTML = CATEGORIES.map(c=>`<option value="${c.id}">${c.label}</option>`).join('');
 
-  document.getElementById('sellerCatalogList').innerHTML = catalog.length ? catalog.map((p,i)=>`
-    <div class="flex items-center gap-3 border border-line rounded-xl p-3">
-      <img alt="" src="${esc(safeImageUrl(p.cover) || DEFAULT_COVER)}" class="w-14 h-14 rounded-lg object-cover shrink-0">
+  // Alerte stock bas : annonces publiées dont la quantité atteint le seuil choisi (ou 5 par défaut).
+  const low = catalog.filter(p=>!p.draft && p.type!=='service' && p.stock!==null && p.stock!==undefined && p.stock <= (p.lowStock ?? 5));
+  const lowBox = document.getElementById('lowStockAlert');
+  lowBox.classList.toggle('hidden', !low.length);
+  lowBox.innerHTML = low.length ? `<div class="border border-coral/40 bg-coral/10 rounded-xl p-3 text-sm">
+    <div class="font-semibold flex items-center gap-2 text-coral"><i data-lucide="alert-triangle" class="w-4 h-4"></i> Stock bas : ${low.length} annonce${low.length>1?'s':''} à réapprovisionner</div>
+    <ul class="mt-1 space-y-0.5">${low.map(p=>`<li>${esc(p.name)} — <b>${p.stock <= 0 ? 'rupture de stock' : `${p.stock} restant${p.stock>1?'s':''}`}</b>${p.lowStock!=null ? ` <span class="opacity-60">(seuil ${p.lowStock})</span>` : ''}</li>`).join('')}</ul></div>` : '';
+
+  document.getElementById('sellerCatalogList').innerHTML = catalog.length ? catalog.map((p,i)=>{
+    const st = listingStockInfo(p);
+    const meta = [
+      `${fmt(p.price)}${p.compareAt > p.price ? ` <s class="opacity-60">${fmt(p.compareAt)}</s>` : ''}`,
+      p.type==='produit' ? 'Produit' : 'Service',
+      st ? `<span class="${st.low ? 'text-coral font-semibold' : ''}">${st.out ? 'Rupture' : `Stock : ${p.stock}`}</span>` : '',
+      p.sku ? `<span class="font-mono">#${esc(p.sku)}</span>` : '',
+      (p.images && p.images.length) ? `${p.images.length + 1} photos` : '',
+      p.reviews ? `<i data-lucide="star" class="w-3 h-3 inline fill-gold text-gold"></i> ${p.rating} (${p.reviews})` : ''
+    ].filter(Boolean).join(' • ');
+    return `
+    <div class="flex items-center gap-3 border ${p.draft ? 'border-dashed border-ink/40 bg-sand/50' : 'border-line'} rounded-xl p-3">
+      <img alt="" src="${esc(safeImageUrl(p.cover) || DEFAULT_COVER)}" class="w-14 h-14 rounded-lg object-cover shrink-0 ${p.draft ? 'opacity-60' : ''}">
       <div class="flex-1 min-w-0">
-        <div class="font-semibold text-sm truncate">${esc(p.name)}</div>
-        <div class="text-xs opacity-60">${fmt(p.price)} • ${p.type==='produit'?'Produit':'Service'}${p.reviews?` • <i data-lucide="star" class="w-3 h-3 inline fill-gold text-gold"></i> ${p.rating} (${p.reviews})`:''}</div>
+        <div class="font-semibold text-sm truncate">${p.draft ? '<span class="bg-ink text-white text-[10px] font-bold px-2 py-0.5 rounded-full mr-1 align-middle">BROUILLON</span>' : ''}${esc(p.name)}</div>
+        <div class="text-xs opacity-60">${meta}</div>
       </div>
+      ${p.draft ? `<button onclick="publishDraft(${i})" class="shrink-0 bg-forest text-white text-xs font-bold px-3 py-1.5 rounded-full hover:brightness-110">Publier</button>` : ''}
       <button onclick="editSellerItem(${i})" aria-label="Modifier l'annonce" class="w-8 h-8 rounded-full bg-sand hover:bg-white border border-transparent hover:border-line flex items-center justify-center shrink-0"><i data-lucide="pencil" class="w-4 h-4"></i></button>
       <button onclick="removeSellerItem(${i})" aria-label="Supprimer l'annonce" class="w-8 h-8 rounded-full bg-sand hover:bg-red-50 flex items-center justify-center shrink-0"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-    </div>
-  `).join('') : `<div class="text-center py-8 bg-sand rounded-2xl text-sm opacity-60">Aucune annonce publiée. Ajoutez votre premier produit ou service.</div>`;
+    </div>`;
+  }).join('') : `<div class="text-center py-8 bg-sand rounded-2xl text-sm opacity-60">Aucune annonce publiée. Ajoutez votre premier produit ou service.</div>`;
 
   document.getElementById('sellerOrdersList').innerHTML = active.length ? active.map(o=>`
     <div class="border border-line rounded-xl p-3">
@@ -607,18 +648,23 @@ async function sendSellerEvidence(orderId){
 let editingItem = null;
 function setItemFormMode(item){
   editingItem = item;
-  document.getElementById('itemSubmit').textContent = item ? 'Enregistrer les modifications' : "Publier l'annonce";
-  document.getElementById('itemFormTitle').textContent = item ? "Modifier l'annonce" : 'Nouvelle annonce';
+  document.getElementById('itemSubmit').textContent = item ? (item.draft ? "Publier l'annonce" : 'Enregistrer les modifications') : "Publier l'annonce";
+  document.getElementById('itemFormTitle').textContent = item ? (item.draft ? 'Modifier le brouillon' : "Modifier l'annonce") : 'Nouvelle annonce';
+  document.getElementById('itemDraft').classList.toggle('hidden', !!(item && !item.draft));
   const current = document.getElementById('itemCurrentPhoto');
-  current.classList.toggle('hidden', !(item && item.cover));
-  if(item && item.cover) current.querySelector('img').src = safeImageUrl(item.cover) || DEFAULT_COVER;
+  const photos = item ? [item.cover, ...(item.images || [])].map(safeImageUrl).filter(Boolean) : [];
+  current.classList.toggle('hidden', !photos.length);
+  current.querySelector('[data-current]').innerHTML = photos.map(u=>`<img src="${esc(u)}" alt="" class="w-10 h-10 rounded-lg object-cover">`).join('');
+  const city = document.getElementById('itemCity');
+  if(!city.options.length) city.innerHTML = CITIES.map(c=>`<option value="${c}">${c}, NB</option>`).join('');
+  city.value = (item && CITIES.includes(item.city)) ? item.city : (getDeliverCity() || CITIES[0]);
 }
 function toggleAddItemForm(){
   const form = document.getElementById('addItemForm');
   const opening = form.classList.contains('hidden');
   if(opening || editingItem){
-    ['itemName','itemPrice','itemShipping','itemDesc'].forEach(id=>{ document.getElementById(id).value = ''; });
-    resetListingImage('itemCover');
+    ['itemName','itemPrice','itemCompareAt','itemShipping','itemStock','itemLowStock','itemSku','itemDesc'].forEach(id=>{ document.getElementById(id).value = ''; });
+    resetListingPhotos();
     setItemFormMode(null);
   }
   form.classList.toggle('hidden', !opening);
@@ -631,83 +677,141 @@ function editSellerItem(i){
   document.getElementById('itemName').value = item.name || '';
   document.getElementById('itemPrice').value = item.price || '';
   document.getElementById('itemShipping').value = item.shipping || '';
+  document.getElementById('itemCompareAt').value = item.compareAt || '';
+  document.getElementById('itemStock').value = item.stock ?? '';
+  document.getElementById('itemLowStock').value = item.lowStock ?? '';
+  document.getElementById('itemSku').value = item.sku || '';
   document.getElementById('itemDesc').value = item.desc || '';
   if(item.cat) document.getElementById('itemCat').value = item.cat;
   if(item.type) document.getElementById('itemType').value = item.type;
-  resetListingImage('itemCover');
+  resetListingPhotos();
   setItemFormMode(item);
   form.scrollIntoView({ behavior:'smooth', block:'center' });
   lucide.createIcons();
 }
-async function addSellerItem(){
-  const name = document.getElementById('itemName').value.trim();
-  const price = Math.round(parseFloat(document.getElementById('itemPrice').value)*100)/100;
-  const desc = document.getElementById('itemDesc').value.trim();
-  const shipping = Math.round((parseFloat(document.getElementById('itemShipping').value) || 0)*100)/100;
-  if(!name || !price || price<=0 || price>100000){ showToast('Merci de renseigner un nom et un prix valide.','error'); return; }
-  if(shipping<0 || shipping>500){ showToast('Frais de livraison entre 0 et 500 $.','error'); return; }
-  if(containsProhibited(name) || containsProhibited(desc)){ showToast('Ce contenu ne respecte pas notre charte de la communauté.','error'); return; }
-  const photo = document.getElementById('itemCover').files[0];
-  let cover = '';
-  if(photo){
-    try{ showToast('Envoi de la photo…','info'); cover = await uploadListingImage(photo); }
-    catch(err){ showToast(esc(err.message),'error'); return; }
-  }
-  if(editingItem){ await saveEditedItem(editingItem, name, price, desc, cover, shipping); return; }
-  const profile = getSellerProfile();
-  const item = {
+function resetListingPhotos(){
+  const input = document.getElementById('itemCover');
+  input.value = '';
+  previewListingImages(input);
+}
+// Code produit proposé : 3 lettres de la boutique + 4 chiffres (le vendeur peut le modifier).
+function generateSku(){
+  const shop = normalizeText(getSellerProfile().shopName || 'AKW').replace(/[^a-z]/g,'').toUpperCase().slice(0,3).padEnd(3,'X');
+  document.getElementById('itemSku').value = `${shop}-${String(Math.floor(1000 + Math.random()*9000))}`;
+}
+function readItemForm(){
+  const num = (id)=>{ const v = document.getElementById(id).value.trim(); return v==='' ? null : Number(v); };
+  return {
+    name: document.getElementById('itemName').value.trim(),
+    price: Math.round(parseFloat(document.getElementById('itemPrice').value)*100)/100,
+    compareAt: num('itemCompareAt') === null ? null : Math.round(num('itemCompareAt')*100)/100,
+    shipping: Math.round((parseFloat(document.getElementById('itemShipping').value) || 0)*100)/100,
+    stock: num('itemStock') === null ? null : Math.floor(num('itemStock')),
+    lowStock: num('itemLowStock') === null ? null : Math.floor(num('itemLowStock')),
+    sku: document.getElementById('itemSku').value.trim().slice(0,40),
+    desc: document.getElementById('itemDesc').value.trim(),
     cat: document.getElementById('itemCat').value,
     type: document.getElementById('itemType').value,
-    name, price, desc, shipping,
-    seller: profile.shopName,
-    city: getDeliverCity(),
-    cover: cover || DEFAULT_COVER
+    city: document.getElementById('itemCity').value || CITIES[0]
   };
+}
+// asDraft : enregistrer sans publier (l'annonce reste invisible jusqu'à « Publier »).
+async function addSellerItem(asDraft = false){
+  const f = readItemForm();
+  if(!f.name || !(f.price > 0) || f.price>100000){ showToast('Merci de renseigner un nom et un prix valide.','error'); return; }
+  if(f.shipping<0 || f.shipping>500){ showToast('Frais de livraison entre 0 et 500 $.','error'); return; }
+  if(f.compareAt !== null && !(f.compareAt > f.price)){ showToast('Le prix avant rabais doit être supérieur au prix de vente.','error'); return; }
+  if((f.stock !== null && (f.stock < 0 || f.stock > 100000)) || (f.lowStock !== null && (f.lowStock < 0 || f.lowStock > 100000))){ showToast('Quantités entre 0 et 100 000.','error'); return; }
+  if(f.sku && !/^[A-Za-z0-9._-]{1,40}$/.test(f.sku)){ showToast('Code produit : lettres, chiffres, tiret, point ou soulignement.','error'); return; }
+  if(containsProhibited(f.name) || containsProhibited(f.desc)){ showToast('Ce contenu ne respecte pas notre charte de la communauté.','error'); return; }
+  const files = document.getElementById('itemCover').files;
+  let photos = [];
+  if(files && files.length){
+    try{ showToast(files.length > 1 ? `Envoi de ${Math.min(files.length, LISTING_MAX_PHOTOS)} photos…` : 'Envoi de la photo…','info'); photos = await uploadListingImages(files); }
+    catch(err){ showToast(esc(err.message),'error'); return; }
+  }
+  if(editingItem){ await saveEditedItem(editingItem, f, photos, asDraft); return; }
+  const profile = getSellerProfile();
+  const service = f.type==='service';
   if(IS_DEMO){
     const catalog = getSellerCatalog();
-    catalog.push({ id: Date.now(), ...item, rating: 0, reviews: 0, image: DEFAULT_AVATAR, tags: [] });
+    catalog.push({ id: Date.now(), cat:f.cat, type:f.type, name:f.name, price:f.price, desc:f.desc, shipping: service ? 0 : f.shipping,
+      compareAt: f.compareAt || 0, stock: service ? null : f.stock, lowStock: service ? null : f.lowStock, sku: f.sku,
+      seller: profile.shopName, city: f.city, cover: photos[0] || DEFAULT_COVER, images: photos.slice(1),
+      draft: asDraft, active: !asDraft, rating: 0, reviews: 0, image: DEFAULT_AVATAR, tags: [] });
     setSellerCatalog(catalog);
   } else {
     const official = sellerRemote.official;
     const row = {
-      seller_id: sellerUserId, seller_name: official ? 'AkwaOne' : item.seller.slice(0,80), type: item.type, category: item.cat,
+      seller_id: sellerUserId, seller_name: official ? 'AkwaOne' : profile.shopName.slice(0,80), type: f.type, category: f.cat,
       channel: official ? 'boutique' : 'marketplace',
-      name: item.name.slice(0,120), description: desc.slice(0,2000) || null, price_cad: item.price, cover_url: cover || null, city: official ? 'Canada' : item.city,
-      shipping_cad: item.type==='service' ? 0 : shipping
+      name: f.name.slice(0,120), description: f.desc.slice(0,2000) || null, price_cad: f.price, cover_url: photos[0] || null, city: f.city,
+      shipping_cad: service ? 0 : f.shipping,
+      compare_at_cad: f.compareAt, stock: service ? null : f.stock, low_stock_threshold: service ? null : f.lowStock, sku: f.sku || null,
+      images: photos.slice(1), draft: asDraft, active: !asDraft
     };
     let { error } = await sb.from('listings').insert(row);
+    if(error && /compare_at_cad|stock|sku|images|draft/.test(error.message)){
+      if(asDraft || f.compareAt || f.stock!==null || f.sku || photos.length > 1){ showToast("Rabais, stock, code produit, photos multiples et brouillons demandent la migration 0017 dans Supabase.",'error'); return; }
+      ['compare_at_cad','stock','low_stock_threshold','sku','images','draft'].forEach(k=>delete row[k]);
+      ({ error } = await sb.from('listings').insert(row));
+    }
     if(error && /shipping_cad/.test(error.message)){ delete row.shipping_cad; ({ error } = await sb.from('listings').insert(row)); } // migration 0016 absente
-    if(error){ showToast("L'annonce n'a pas pu être publiée. Réessayez dans un instant.",'error'); return; }
+    if(error){ showToast("L'annonce n'a pas pu être enregistrée. Réessayez dans un instant.",'error'); return; }
     await Promise.all([loadSellerData(), loadRemoteListings()]);
   }
-  ['itemName','itemPrice','itemShipping','itemDesc'].forEach(id=>{ document.getElementById(id).value = ''; });
-  resetListingImage('itemCover');
+  resetListingPhotos();
   toggleAddItemForm();
   renderSellerView();
-  showToast(sellerRemote.official
-    ? "Produit publié dans la <a href='boutique.html' class='underline'>Boutique AkwaOne</a>."
+  showToast(asDraft ? 'Brouillon enregistré : il reste invisible jusqu\'à sa publication.'
+    : sellerRemote.official ? "Produit publié dans la <a href='boutique.html' class='underline'>Boutique AkwaOne</a>."
     : "Annonce publiée : elle est visible sur la <a href='marketplace.html' class='underline'>marketplace</a>.",'success');
 }
-async function saveEditedItem(item, name, price, desc, cover, shipping = 0){
-  const cat = document.getElementById('itemCat').value;
-  const type = document.getElementById('itemType').value;
+async function saveEditedItem(item, f, photos, asDraft = false){
+  // Un brouillon modifié reste brouillon (« Enregistrer en brouillon ») ou est publié (« Publier l'annonce »).
+  const publish = item.draft && !asDraft;
+  const service = f.type==='service';
+  const changes = {
+    name: f.name, price: f.price, desc: f.desc, cat: f.cat, type: f.type, city: f.city, shipping: service ? 0 : f.shipping,
+    compareAt: f.compareAt || 0, stock: service ? null : f.stock, lowStock: service ? null : f.lowStock, sku: f.sku
+  };
   if(IS_DEMO){
     const catalog = getSellerCatalog();
     const idx = catalog.findIndex(p=>String(p.id)===String(item.id));
     if(idx<0){ showToast("Cette annonce n'existe plus.",'error'); return; }
-    catalog[idx] = { ...catalog[idx], name, price, desc, cat, type, shipping, cover: cover || catalog[idx].cover };
+    catalog[idx] = { ...catalog[idx], ...changes, ...(photos.length ? { cover: photos[0], images: photos.slice(1) } : {}),
+      ...(publish ? { draft:false, active:true } : {}) };
     setSellerCatalog(catalog);
   } else {
-    const changes = { name: name.slice(0,120), price_cad: price, description: desc.slice(0,2000) || null, category: cat, type, shipping_cad: type==='service' ? 0 : shipping };
-    if(cover) changes.cover_url = cover;
-    let { error } = await sb.from('listings').update(changes).eq('id', item.id).eq('seller_id', sellerUserId);
-    if(error && /shipping_cad/.test(error.message)){ delete changes.shipping_cad; ({ error } = await sb.from('listings').update(changes).eq('id', item.id).eq('seller_id', sellerUserId)); }
+    const row = { name: f.name.slice(0,120), price_cad: f.price, description: f.desc.slice(0,2000) || null, category: f.cat, type: f.type, city: f.city,
+      shipping_cad: changes.shipping, compare_at_cad: f.compareAt, stock: changes.stock, low_stock_threshold: changes.lowStock, sku: f.sku || null,
+      ...(photos.length ? { cover_url: photos[0], images: photos.slice(1) } : {}), ...(publish ? { draft:false, active:true } : {}) };
+    let { error } = await sb.from('listings').update(row).eq('id', item.id).eq('seller_id', sellerUserId);
+    if(error && /compare_at_cad|stock|sku|images|draft/.test(error.message)){
+      ['compare_at_cad','stock','low_stock_threshold','sku','images','draft'].forEach(k=>delete row[k]);
+      ({ error } = await sb.from('listings').update(row).eq('id', item.id).eq('seller_id', sellerUserId));
+    }
+    if(error && /shipping_cad/.test(error.message)){ delete row.shipping_cad; ({ error } = await sb.from('listings').update(row).eq('id', item.id).eq('seller_id', sellerUserId)); }
     if(error){ showToast("L'annonce n'a pas pu être modifiée. Réessayez dans un instant.",'error'); return; }
     await Promise.all([loadSellerData(), loadRemoteListings()]);
   }
   toggleAddItemForm();
   renderSellerView();
-  showToast('Annonce modifiée.','success');
+  showToast(publish ? 'Brouillon publié : l\'annonce est visible.' : 'Annonce modifiée.','success');
+}
+// Publication directe d'un brouillon depuis la liste.
+async function publishDraft(i){
+  const item = getSellerCatalog()[i];
+  if(!item) return;
+  if(IS_DEMO){
+    const catalog = getSellerCatalog(); catalog[i] = { ...catalog[i], draft:false, active:true }; setSellerCatalog(catalog);
+  } else {
+    const { error } = await sb.from('listings').update({ draft:false, active:true }).eq('id', item.id).eq('seller_id', sellerUserId);
+    if(error){ showToast("Le brouillon n'a pas pu être publié.",'error'); return; }
+    await Promise.all([loadSellerData(), loadRemoteListings()]);
+  }
+  renderSellerView();
+  showToast('Annonce publiée.','success');
 }
 async function removeSellerItem(i){
   const catalog = getSellerCatalog();
@@ -717,8 +821,10 @@ async function removeSellerItem(i){
     catalog.splice(i,1);
     setSellerCatalog(catalog);
   } else {
-    // Retrait plutôt que suppression : une commande déjà payée garde la trace de l'annonce.
-    const { error } = await sb.from('listings').update({ active:false }).eq('id', item.id);
+    // Retrait plutôt que suppression : une commande déjà payée garde la trace de l'annonce. Un brouillon, jamais vendu, est supprimé.
+    const { error } = item.draft
+      ? await sb.from('listings').delete().eq('id', item.id).eq('seller_id', sellerUserId)
+      : await sb.from('listings').update({ active:false }).eq('id', item.id);
     if(error){ showToast("L'annonce n'a pas pu être retirée.",'error'); return; }
     await Promise.all([loadSellerData(), loadRemoteListings()]);
   }
@@ -792,32 +898,45 @@ function getBoutiqueDemoExtras(){
   try{ return JSON.parse(localStorage.getItem('akwaone_boutique_catalog') || '[]'); }catch(e){ return []; }
 }
 async function addBoutiqueProduct(){
+  const num = (id)=>{ const v = document.getElementById(id).value.trim(); return v==='' ? null : Number(v); };
   const name = document.getElementById('bName').value.trim();
-  const price = parseFloat(document.getElementById('bPrice').value);
+  const price = Math.round(parseFloat(document.getElementById('bPrice').value)*100)/100;
+  const compareAt = num('bCompareAt'), stock = num('bStock') === null ? null : Math.floor(num('bStock')), lowStock = num('bLowStock') === null ? null : Math.floor(num('bLowStock'));
+  const sku = document.getElementById('bSku').value.trim().slice(0,40);
   const cat = document.getElementById('bCat').value;
   const desc = document.getElementById('bDesc').value.trim();
   if(!name || !price || price<=0){ showToast('Merci de renseigner un nom et un prix valide.','error'); return; }
+  if(compareAt !== null && !(compareAt > price)){ showToast('Le prix avant rabais doit être supérieur au prix de vente.','error'); return; }
+  if((stock !== null && (stock < 0 || stock > 100000)) || (lowStock !== null && (lowStock < 0 || lowStock > 100000))){ showToast('Quantités entre 0 et 100 000.','error'); return; }
+  if(sku && !/^[A-Za-z0-9._-]{1,40}$/.test(sku)){ showToast('Code produit : lettres, chiffres, tiret, point ou soulignement.','error'); return; }
   if(containsProhibited(name) || containsProhibited(desc)){ showToast('Ce contenu ne respecte pas notre charte de la communauté.','error'); return; }
-  const photo = document.getElementById('bCover').files[0];
-  let cover = '';
-  if(photo){
-    try{ showToast('Envoi de la photo…','info'); cover = await uploadListingImage(photo); }
+  const files = document.getElementById('bCover').files;
+  let photos = [];
+  if(files && files.length){
+    try{ showToast('Envoi des photos…','info'); photos = await uploadListingImages(files); }
     catch(err){ showToast(esc(err.message),'error'); return; }
   }
   if(IS_DEMO){
     const extras = getBoutiqueDemoExtras();
-    extras.push({ id: Date.now(), channel:'boutique', cat, type:'produit', name, price, desc, seller:'AkwaOne', city:'Canada', rating:5, reviews:0, plan:'officiel', tags:[], image:'assets/malik-airpods.jpg', cover: cover || DEFAULT_COVER });
+    extras.push({ id: Date.now(), channel:'boutique', cat, type:'produit', name, price, desc, seller:'AkwaOne', city:CITIES[0], rating:5, reviews:0, plan:'officiel', tags:[], image:'assets/malik-airpods.jpg',
+      cover: photos[0] || DEFAULT_COVER, images: photos.slice(1), compareAt: compareAt || 0, stock, lowStock, sku });
     localStorage.setItem('akwaone_boutique_catalog', JSON.stringify(extras));
   } else {
-    const { error } = await sb.from('listings').insert({
+    const row = {
       seller_id: sellerUserId, seller_name: 'AkwaOne', type:'produit', category: cat, channel:'boutique',
-      name: name.slice(0,120), description: desc.slice(0,2000) || null, price_cad: price, cover_url: cover || null, city:'Canada'
-    });
+      name: name.slice(0,120), description: desc.slice(0,2000) || null, price_cad: price, cover_url: photos[0] || null, city: CITIES[0],
+      compare_at_cad: compareAt, stock, low_stock_threshold: lowStock, sku: sku || null, images: photos.slice(1)
+    };
+    let { error } = await sb.from('listings').insert(row);
+    if(error && /compare_at_cad|stock|sku|images/.test(error.message)){
+      ['compare_at_cad','stock','low_stock_threshold','sku','images'].forEach(k=>delete row[k]);
+      ({ error } = await sb.from('listings').insert(row));
+    }
     if(error){ showToast("Le produit n'a pas pu être publié. Vérifiez que la migration 0007 (canal boutique) a été exécutée dans Supabase.",'error'); return; }
     await loadRemoteListings();
   }
-  ['bName','bPrice','bDesc'].forEach(id=>{ document.getElementById(id).value = ''; });
-  resetListingImage('bCover');
+  ['bName','bPrice','bCompareAt','bSku','bStock','bLowStock','bDesc'].forEach(id=>{ document.getElementById(id).value = ''; });
+  const input = document.getElementById('bCover'); input.value = ''; previewListingImages(input);
   toggleBoutiqueForm();
   renderAdminBoutique();
   showToast("Produit publié dans la <a href='boutique.html' class='underline'>Boutique AkwaOne</a>.",'success');
@@ -843,7 +962,7 @@ function renderAdminBoutique(){
       <img alt="" src="${esc(p.cover)}" loading="lazy" class="w-14 h-14 rounded-lg object-cover shrink-0">
       <div class="flex-1 min-w-0">
         <div class="font-semibold text-sm truncate">${esc(p.name)}</div>
-        <div class="text-xs opacity-60">${fmt(p.price)}</div>
+        <div class="text-xs opacity-60">${fmt(p.price)}${p.compareAt > p.price ? ` <s>${fmt(p.compareAt)}</s>` : ''}${p.stock!=null ? ` • <span class="${listingStockInfo(p)?.low ? 'text-coral font-semibold' : ''}">Stock : ${p.stock}</span>` : ''}${p.sku ? ` • <span class="font-mono">#${esc(p.sku)}</span>` : ''}</div>
       </div>
       ${removable.has(String(p.id)) ? `<button onclick="removeBoutiqueProduct(${jsArg(p.id)})" class="w-8 h-8 rounded-full bg-sand hover:bg-red-50 flex items-center justify-center shrink-0" aria-label="Retirer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : `<span class="text-[11px] opacity-50 shrink-0">Exemple de démo</span>`}
     </div>

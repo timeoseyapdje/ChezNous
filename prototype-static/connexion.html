@@ -10,15 +10,15 @@
 <link rel="apple-touch-icon" href="assets/logos/apple-touch-icon.png">
 <meta name="theme-color" content="#131A17">
 <meta name="robots" content="noindex">
-<meta name="description" content="Connectez-vous ou créez votre compte AkwaOne pour acheter, vendre et échanger avec la communauté de la diaspora africaine au Canada.">
-<link rel="stylesheet" href="assets/tailwind.css?v=20261125a">
+<meta name="description" content="Connectez-vous ou créez votre compte AkwaOne pour acheter, vendre et échanger avec la communauté AkwaOne au Nouveau-Brunswick.">
+<link rel="stylesheet" href="assets/tailwind.css?v=20261217a">
 <script src="assets/lucide.min.js"></script>
-<script src="assets/i18n-en.js?v=20261125a"></script>
-<script src="assets/catalog.js?v=20261125a"></script>
-<script src="assets/shared.js?v=20261125a"></script>
+<script src="assets/i18n-en.js?v=20261217a"></script>
+<script src="assets/catalog.js?v=20261217a"></script>
+<script src="assets/shared.js?v=20261217a"></script>
 <script src="assets/vendor/supabase-2.45.4.js"></script>
-<script src="assets/auth.js?v=20261125a"></script>
-<script src="assets/passkey.js?v=20261125a"></script>
+<script src="assets/auth.js?v=20261217a"></script>
+<script src="assets/passkey.js?v=20261217a"></script>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 *{scroll-behavior:smooth}
@@ -43,7 +43,22 @@ body{background:#131A17;color:#131A17}
   </a>
 </header>
 
-<main class="relative z-10 max-w-[420px] mx-auto px-4 md:px-6 py-6 md:py-10">
+<main id="authMain" class="relative z-10 max-w-[420px] mx-auto px-4 md:px-6 py-6 md:py-10">
+  <!-- Paiement sécurisé (?caisse=1 ou panier non vide) : paiement en tant qu'invité à gauche, connexion à droite. -->
+  <div id="checkoutIntro" class="hidden text-white mb-6">
+    <a id="backToCart" href="marketplace.html?panier=1" class="inline-flex items-center gap-1 text-sm font-semibold opacity-80 hover:opacity-100 hover:underline"><i data-lucide="chevron-left" class="w-4 h-4"></i> Retour au panier</a>
+    <h1 class="font-display font-bold text-3xl md:text-4xl mt-4">Paiement sécurisé</h1>
+  </div>
+  <div id="authGrid">
+  <section id="guestCard" class="hidden bg-ink/80 border border-white/10 rounded-2xl p-6 md:p-8 text-white">
+    <h2 class="font-display font-bold text-2xl flex items-center gap-2"><i data-lucide="shopping-cart" class="w-6 h-6"></i> Paiement en tant qu'invité</h2>
+    <p class="text-sm opacity-70 mt-3 leading-relaxed">Pas de compte ? Aucun problème. Payez maintenant sans vous inscrire : votre reçu et votre code de réception arrivent par courriel. Vous pourrez créer un compte gratuit plus tard pour suivre vos commandes.</p>
+    <button type="button" onclick="continueAsGuest()" class="mt-5 w-full md:w-auto bg-forest hover:brightness-110 text-white rounded-full px-6 py-3 font-bold inline-flex items-center justify-center gap-1">Continuer en invité <i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+    <ul class="mt-5 space-y-1.5 text-xs opacity-60">
+      <li class="flex items-center gap-2"><i data-lucide="lock" class="w-3.5 h-3.5"></i> Paiement sécurisé par Stripe</li>
+      <li class="flex items-center gap-2"><i data-lucide="mail" class="w-3.5 h-3.5"></i> Reçu et suivi envoyés par courriel</li>
+    </ul>
+  </section>
   <div class="bg-ink/80 border border-white/10 rounded-2xl p-6 md:p-8 text-white">
     <div class="flex bg-white/5 rounded-full p-1 mb-6">
       <button id="tabLogin" onclick="setAuthTab('login')" class="flex-1 text-sm font-semibold rounded-full py-2 tab-active">Se connecter</button>
@@ -51,7 +66,8 @@ body{background:#131A17;color:#131A17}
     </div>
 
     <form id="loginForm" onsubmit="return submitAuth(event,'login')" class="space-y-4">
-      <h1 class="font-display font-bold text-2xl">Content de vous revoir</h1>
+      <h1 id="loginTitle" class="font-display font-bold text-2xl">Content de vous revoir</h1>
+      <p id="loginSub" class="hidden text-sm opacity-70 -mt-2">Payez plus vite et suivez vos commandes en vous connectant à votre compte AkwaOne.</p>
       <div>
         <label for="loginEmail" class="text-xs font-bold tracking-widest opacity-60">COURRIEL</label>
         <input id="loginEmail" required type="email" class="w-full mt-1 bg-white/5 border border-white/15 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-forest" placeholder="vous@exemple.com">
@@ -63,10 +79,15 @@ body{background:#131A17;color:#131A17}
       <div id="loginError" class="hidden bg-red-600/20 border border-red-500/40 text-sm rounded-xl p-3"></div>
       <button id="loginSubmit" type="submit" class="w-full bg-forest hover:brightness-110 text-white rounded-full py-3 font-bold">Se connecter</button>
       <button id="passkeyLogin" type="button" onclick="loginWithPasskey()" class="w-full border border-white/25 hover:bg-white/10 rounded-full py-3 font-bold flex items-center justify-center gap-2"><i data-lucide="key-round" class="w-4 h-4"></i> Se connecter avec une clé d'accès</button>
-      <div class="flex items-center justify-between text-xs opacity-60">
-        <label class="flex items-center gap-2"><input type="checkbox" checked> Rester connecté</label>
-        <a href="#" onclick="showForgot(); return false;" class="hover:underline">Mot de passe oublié ?</a>
+      <div class="flex items-center justify-between text-xs">
+        <label class="flex items-center gap-2 opacity-80"><input id="keepSignedIn" type="checkbox" checked> Rester connecté</label>
+        <a href="#" onclick="showForgot(); return false;" class="opacity-70 hover:underline">Mot de passe oublié ?</a>
       </div>
+      <ul class="text-xs opacity-60 space-y-1 list-disc pl-5 -mt-1">
+        <li>Pour retrouver vos commandes, favoris et messages.</li>
+        <li>Pour payer plus vite la prochaine fois.</li>
+      </ul>
+      <p class="text-xs opacity-60 -mt-1">Cochez cette case uniquement sur vos appareils personnels. En savoir plus : <a href="confidentialite.html" class="underline">politique de confidentialité</a>.</p>
     </form>
 
     <form id="mfaForm" onsubmit="return submitMfa(event)" class="space-y-4 hidden">
@@ -126,13 +147,14 @@ body{background:#131A17;color:#131A17}
 
     
   </div>
+  </div>
 </main>
 
 <div id="toasts" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
 
 <script>
-lucide.createIcons();
 renderChatWidget();
+document.addEventListener('DOMContentLoaded', ()=>{ setupCheckoutMode(); if(new URLSearchParams(location.search).get('inscription')) setAuthTab('signup'); lucide.createIcons(); });
 function setAuthTab(tab){
   const isLogin = tab==='login';
   document.getElementById('tabLogin').className = 'flex-1 text-sm font-semibold rounded-full py-2 ' + (isLogin?'tab-active':'tab-inactive');
@@ -147,6 +169,24 @@ function showForgot(){
   document.getElementById('signupForm').classList.add('hidden');
   document.getElementById('forgotForm').classList.remove('hidden');
   document.getElementById('forgotEmail').value = document.getElementById('loginEmail').value;
+}
+// Paiement sécurisé : affiché quand on arrive depuis la caisse, ou avec un panier en cours.
+const CHECKOUT_MODE = new URLSearchParams(location.search).get('caisse')==='1' || (getCart().length > 0 && /checkout=1/.test(new URLSearchParams(location.search).get('retour') || ''));
+function setupCheckoutMode(){
+  if(!CHECKOUT_MODE) return;
+  document.getElementById('authMain').classList.replace('max-w-[420px]', 'max-w-[960px]');
+  document.getElementById('checkoutIntro').classList.remove('hidden');
+  document.getElementById('guestCard').classList.remove('hidden');
+  document.getElementById('authGrid').className = 'grid md:grid-cols-2 gap-6 items-start';
+  document.getElementById('loginTitle').textContent = 'Se connecter';
+  document.getElementById('loginSub').classList.remove('hidden');
+  const back = returnTarget().replace(/([?&])(checkout|reserver)=1&?/g, '$1').replace(/[?&]$/, '');
+  document.getElementById('backToCart').href = /checkout=1/.test(returnTarget()) ? 'marketplace.html?panier=1' : back;
+  document.title = 'Paiement sécurisé — AkwaOne';
+}
+function continueAsGuest(){
+  setGuestCheckout(true);
+  window.location.href = returnTarget();
 }
 function returnTarget(){
   // Seules les pages locales sont acceptées pour éviter une redirection ouverte.
@@ -219,6 +259,13 @@ async function loginWithPasskey(){
 }
 async function finishSignIn(mfaDone, viaPasskey){
   if(!mfaDone && await needsMfa()){ showMfaStep(); return; }
+  // « Rester connecté » décoché : la session sera fermée à la fermeture du navigateur (voir shared.js).
+  const keep = document.getElementById('keepSignedIn');
+  try{
+    if(keep && !keep.checked){ localStorage.setItem('akwaone_session_only','1'); sessionStorage.setItem('akwaone_session_alive','1'); }
+    else localStorage.removeItem('akwaone_session_only');
+  }catch(e){}
+  setGuestCheckout(false);
   const profile = await fetchServerProfile();
   if(profile) applyProfileCache(profile);
   document.getElementById('loginForm').classList.add('hidden');

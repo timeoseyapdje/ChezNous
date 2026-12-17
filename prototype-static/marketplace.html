@@ -11,28 +11,28 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/logos/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/logos/apple-touch-icon.png">
 <meta name="theme-color" content="#131A17">
-<meta name="description" content="Achetez auprès des vendeurs indépendants de la diaspora africaine au Canada : épicerie, mode et tissus, beauté et cheveux afro, artisanat, traiteurs et services.">
+<meta name="description" content="Achetez auprès des vendeurs indépendants de toutes les cultures au Nouveau-Brunswick : épicerie, mode et tissus, beauté et cheveux afro, artisanat, traiteurs et services.">
 <link rel="canonical" href="https://www.akwaone.ca/marketplace.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AkwaOne">
 <meta property="og:locale" content="fr_CA">
 <meta property="og:title" content="Marketplace — AkwaOne">
-<meta property="og:description" content="Achetez auprès des vendeurs indépendants de la diaspora africaine au Canada : épicerie, mode et tissus, beauté et cheveux afro, artisanat, traiteurs et services.">
+<meta property="og:description" content="Achetez auprès des vendeurs indépendants de toutes les cultures au Nouveau-Brunswick : épicerie, mode et tissus, beauté et cheveux afro, artisanat, traiteurs et services.">
 <meta property="og:url" content="https://www.akwaone.ca/marketplace.html">
 <meta property="og:image" content="https://www.akwaone.ca/assets/logos/akwaone-og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Marketplace — AkwaOne">
-<meta name="twitter:description" content="Achetez auprès des vendeurs indépendants de la diaspora africaine au Canada : épicerie, mode et tissus, beauté et cheveux afro, artisanat, traiteurs et services.">
+<meta name="twitter:description" content="Achetez auprès des vendeurs indépendants de toutes les cultures au Nouveau-Brunswick : épicerie, mode et tissus, beauté et cheveux afro, artisanat, traiteurs et services.">
 <meta name="twitter:image" content="https://www.akwaone.ca/assets/logos/akwaone-og.png">
-<link rel="stylesheet" href="assets/tailwind.css?v=20261125a">
+<link rel="stylesheet" href="assets/tailwind.css?v=20261217a">
 <script src="assets/lucide.min.js"></script>
-<script src="assets/i18n-en.js?v=20261125a"></script>
-<script src="assets/catalog.js?v=20261125a"></script>
-<script src="assets/shared.js?v=20261125a"></script>
+<script src="assets/i18n-en.js?v=20261217a"></script>
+<script src="assets/catalog.js?v=20261217a"></script>
+<script src="assets/shared.js?v=20261217a"></script>
 <script src="assets/vendor/supabase-2.45.4.js"></script>
-<script src="assets/auth.js?v=20261125a"></script>
+<script src="assets/auth.js?v=20261217a"></script>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 *{scroll-behavior:smooth}
@@ -53,7 +53,7 @@ body{background:#FFFFFF;color:#131A17}
       <img src="assets/logos/akwaone-icone.svg" alt="" width="36" height="36" class="w-9 h-9 rounded-lg shrink-0">
       <div class="leading-none">
         <div class="font-display font-bold text-lg">AkwaOne</div>
-        <div class="text-[9px] opacity-60 tracking-wider">DIASPORA AFRICAINE • CANADA</div>
+        <div class="text-[9px] opacity-60 tracking-wider">MANY CULTURES, ONE MARKET.</div>
       </div>
     </a>
 
@@ -62,7 +62,7 @@ body{background:#FFFFFF;color:#131A17}
         <i data-lucide="map-pin" class="w-4 h-4"></i>
         <div class="text-left leading-tight">
           <div class="text-[10px]">Livrer à</div>
-          <div class="font-semibold" id="deliverCityLabel">Toronto</div>
+          <div class="font-semibold" id="deliverCityLabel">Choisir une ville</div>
         </div>
       </button>
       <div id="deliverMenu" class="dropdown-panel hidden"></div>
@@ -76,7 +76,7 @@ body{background:#FFFFFF;color:#131A17}
     </div>
 
     <div class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1.5 text-xs min-w-0 ml-auto" style="max-width:100%">
-      <select id="currencySelect" onchange="setCurrency(this.value)" aria-label="Devise" class="bg-transparent text-xs font-medium outline-none cursor-pointer" style="max-width:170px"></select>
+      <select id="currencySelect" aria-hidden="true" class="hidden"></select>
       <select id="langSelect" aria-label="Langue" onchange="setLang(this.value)" class="bg-transparent text-xs font-medium outline-none cursor-pointer"></select>
       <div class="relative">
         <button id="accountBtn" class="text-left leading-tight hover:opacity-80"></button>
@@ -120,7 +120,7 @@ body{background:#FFFFFF;color:#131A17}
 
 <main class="max-w-[1280px] mx-auto px-4 md:px-6 py-8" style="padding-bottom:7rem">
   <h1 class="font-display font-bold text-2xl md:text-3xl">La marketplace AkwaOne</h1>
-  <p class="text-sm opacity-60 mt-1">Les produits et services des vendeurs indépendants de la diaspora africaine, partout au Canada. Pour nos propres produits, voir la <a href="boutique.html" class="text-forest underline font-semibold">Boutique AkwaOne</a>.</p>
+  <p class="text-sm opacity-60 mt-1">Les produits et services des vendeurs indépendants de toutes les cultures, à Bathurst, Moncton, Shippagan et Tracadie. Pour nos propres produits, voir la <a href="boutique.html" class="text-forest underline font-semibold">Boutique AkwaOne</a>.</p>
 
   <div class="bg-white rounded-2xl border border-line p-4 md:p-5 mt-6">
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -138,9 +138,8 @@ body{background:#FFFFFF;color:#131A17}
           <option value="">Toutes catégories</option>
         </select>
         <select id="filterCity" onchange="filterMarket()" aria-label="Ville" class="border border-line rounded-full px-4 py-2 text-sm bg-white font-medium">
-          <option value="">Toutes villes</option>
-          <option>Toronto</option><option>Montréal</option><option>Vancouver</option><option>Calgary</option>
-          <option>Ottawa</option><option>Québec</option><option>Winnipeg</option><option>Edmonton</option>
+          <option value="">Toutes les villes (NB)</option>
+          <option>Bathurst</option><option>Moncton</option><option>Shippagan</option><option>Tracadie</option>
         </select>
         <select id="sortMarket" onchange="filterMarket()" aria-label="Trier les annonces" class="border border-line rounded-full px-4 py-2 text-sm bg-white font-medium">
           <option value="">Pertinence</option>
@@ -193,7 +192,7 @@ body{background:#FFFFFF;color:#131A17}
     <div class="grid md:grid-cols-3 gap-8 text-sm">
       <div>
         <div class="flex items-center gap-2 font-display font-bold text-lg"><img src="assets/logos/akwaone-icone.svg" alt="" width="32" height="32" class="w-8 h-8 rounded-lg"> AkwaOne</div>
-        <p class="opacity-60 mt-3 leading-relaxed">Boutique en ligne et marketplace de la diaspora africaine, active partout au Canada.</p>
+        <p class="opacity-60 mt-3 leading-relaxed">Many cultures, one market. Boutique en ligne et marketplace à Bathurst, Moncton, Shippagan et Tracadie (Nouveau-Brunswick).</p>
       </div>
       <div>
         <div class="font-semibold">Explorer</div>
@@ -222,7 +221,7 @@ body{background:#FFFFFF;color:#131A17}
         </ul>
       </div>
     </div>
-    <div class="mt-8 pt-6 border-t border-line text-xs opacity-50">© 2026 AJ Cleaning. Tous droits réservés.</div>
+    <div class="mt-8 pt-6 border-t border-line text-xs opacity-50">© 2026 AkwaOne. Tous droits réservés.</div>
   </div>
 </footer>
 
@@ -364,43 +363,7 @@ function renderMarket(list=marketListings()){
     lucide.createIcons();
     return;
   }
-  document.getElementById('cardsGrid').innerHTML = list.map(p=>`
-    <div class="bg-white rounded-xl border border-line overflow-hidden card-hover group cursor-pointer${shopThemeClass(p)}"${shopThemeStyle(p)} onclick="openProfile(${jsArg(p.id)})">
-      <div class="relative h-[160px] overflow-hidden">
-        <img src="${esc(p.cover)}" alt="${esc(p.name)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-[1.04] transition duration-500">
-        <div class="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
-        <div class="absolute top-3 left-3 flex gap-1.5">
-          <span class="bg-white rounded-full px-3 py-1 text-[11px] font-bold tracking-widest">${p.type==='produit'?'PRODUIT':'SERVICE'}</span>
-          ${planBoost(p) ? `<span class="bg-gold text-ink rounded-full px-2.5 py-1 text-[11px] font-bold flex items-center gap-1"><i data-lucide="sparkles" class="w-3 h-3"></i> Mis en avant</span>` : ''}
-        </div>
-        <div class="absolute top-3 right-3 bg-ink text-white rounded-full px-2 py-1 text-xs font-bold flex items-center gap-1">${p.reviews ? `<i data-lucide="star" class="w-3 h-3 fill-gold text-gold"></i> ${p.rating} <span class="opacity-60 font-normal">(${p.reviews})</span>` : 'Nouveau'}</div>
-        <div class="absolute bottom-3 left-3 right-3 flex items-center gap-2">
-          <img src="${esc(p.image)}" alt="" class="w-9 h-9 rounded-full border-2 border-white object-cover">
-          <div class="text-white">
-            <div class="font-semibold text-sm leading-none">${esc(p.seller)}</div>
-            <div class="text-xs opacity-80">${esc(p.city)}</div>
-          </div>
-          <span class="ml-auto bg-white/90 text-ink text-xs font-bold px-3 py-1 rounded-full">${fmt(p.price)}</span>
-        </div>
-      </div>
-      <div class="p-4">
-        <div class="flex items-start gap-2">
-          <a href="produit.html?id=${encodeURIComponent(p.id)}" onclick="event.stopPropagation()" class="font-semibold text-[15px] leading-tight flex-1 hover:underline">${esc(p.name)}</a>
-          <button onclick="event.stopPropagation();toggleFavorite(${jsArg(p.id)})" aria-label="${isFavorite(p.id)?'Retirer des favoris':'Ajouter aux favoris'}" aria-pressed="${isFavorite(p.id)}" class="shrink-0 w-8 h-8 rounded-full hover:bg-sand flex items-center justify-center" style="margin-top:-4px"><i data-lucide="heart" class="w-4 h-4 ${isFavorite(p.id)?'fill-coral text-coral':''}"></i></button>
-        </div>
-        <div class="text-xs opacity-60 mt-1 line-clamp-2">${esc(p.desc)}</div>
-        <div class="flex flex-wrap gap-1.5 mt-3">
-          ${p.tags.map(t=>`<span class="text-[11px] bg-sand border border-line px-2 py-1 rounded-full">${esc(t)}</span>`).join('')}
-        </div>
-        <div class="flex gap-2 mt-4">
-          <button onclick="event.stopPropagation();openProfile(${jsArg(p.id)})" class="flex-1 bg-sand hover:bg-white border border-line rounded-full py-2 text-sm font-semibold">Voir détails</button>
-          ${p.type==='produit'
-            ? `<button onclick="event.stopPropagation();addToCart(${jsArg(p.id)})" class="flex-1 bg-forest hover:brightness-110 text-white rounded-full py-2 text-sm font-bold">Ajouter au panier</button>`
-            : `<button onclick="event.stopPropagation();openBooking(${jsArg(p.id)})" class="flex-1 bg-forest hover:brightness-110 text-white rounded-full py-2 text-sm font-bold">Réserver</button>`}
-        </div>
-      </div>
-    </div>
-  `).join('');
+  document.getElementById('cardsGrid').innerHTML = list.map(p=>productCardHtml(p)).join('');
   document.getElementById('resultsCount').textContent = list.length + (list.length>1 ? ' résultats' : ' résultat');
   lucide.createIcons();
 }
@@ -415,7 +378,7 @@ function filterMarket(){
     else if(marketTab!=='all' && p.type!==marketTab) return false;
     if(cat && p.cat!==cat) return false;
     if(city && p.city!==city) return false;
-    if(q && !normalizeText([p.name, p.seller, p.tags.join(' '), p.desc, p.city].join(' ')).includes(q)) return false;
+    if(q && !normalizeText([p.name, p.seller, (p.tags||[]).join(' '), p.desc, p.city, p.sku].join(' ')).includes(q)) return false;
     return true;
   });
   // Tri. Pertinence : vendeurs Pro et Premium mis en avant, puis note et nombre d'avis, puis nouveauté.
@@ -521,7 +484,7 @@ function openProfile(id){
         ${IS_DEMO && p.reviews ? `<div class="space-y-3 mt-3">
           <div class="border border-line rounded-2xl p-4">
             <div class="flex items-center gap-2 text-sm"><span class="font-semibold">Sarah M.</span> <span class="flex items-center gap-0.5">${starRow(5)}</span> <span class="text-xs opacity-50">• achat vérifié</span></div>
-            <p class="text-sm opacity-70 mt-1">Exactement ce que je cherchais, ça a un vrai goût de chez nous.</p>
+            <p class="text-sm opacity-70 mt-1">Exactement ce que je cherchais, ça a un vrai goût de la maison.</p>
           </div>
           <div class="border border-line rounded-2xl p-4">
             <div class="flex items-center gap-2 text-sm"><span class="font-semibold">Jade K.</span> <span class="flex items-center gap-0.5">${starRow(5)}</span> <span class="text-xs opacity-50">• achat vérifié</span></div>
@@ -594,7 +557,7 @@ function slotToIso(label){
   return '';
 }
 function openBooking(id){
-  if(!isLoggedIn()){ requireLogin(`marketplace.html?produit=${encodeURIComponent(id)}`); return; }
+  if(!canCheckout()){ goToSecureCheckout(`marketplace.html?produit=${encodeURIComponent(id)}&reserver=1`); return; }
   bookingItem = listings.find(x=>x.id===id);
   const slots = upcomingSlots();
   bookingSlot = slots.find(s=>s.endsWith(profileSlotTime)) || slots[0];
@@ -643,6 +606,10 @@ function requireLogin(retour){
 function closeBooking(){ document.getElementById('bookingModal').classList.add('hidden'); }
 
 function addToCart(id, qty=1){
+  const p = listings.find(l=>l.id===id), st = listingStockInfo(p);
+  const inCart = (cart.find(c=>c.id===id) || {}).qty || 0;
+  if(st && st.out){ showToast('Ce produit est en rupture de stock.','info'); return; }
+  if(st && inCart + qty > p.stock){ showToast(`Il ne reste que ${p.stock} exemplaire${p.stock>1?'s':''}.`,'info'); return; }
   const existing = cart.find(c=>c.id===id);
   if(existing) existing.qty += qty; else cart.push({id, qty});
   setCart(cart);
@@ -653,6 +620,8 @@ function removeFromCart(id){ cart = cart.filter(c=>c.id!==id); setCart(cart); re
 function changeQty(id, delta){
   const it = cart.find(c=>c.id===id);
   if(!it) return;
+  const p = listings.find(l=>l.id===id), st = listingStockInfo(p);
+  if(delta>0 && st && it.qty+delta > p.stock){ showToast(`Il ne reste que ${p.stock} exemplaire${p.stock>1?'s':''}.`,'info'); return; }
   it.qty = Math.max(1, it.qty+delta);
   setCart(cart);
   renderCart(); refreshCartBadge();
@@ -699,10 +668,10 @@ function closeCart(){ document.getElementById('cartModal').classList.add('hidden
 function checkoutCart(){
   if(cart.length===0) return;
   closeCart();
-  if(!isLoggedIn()){ requireLogin('marketplace.html?checkout=1'); return; }
+  if(!canCheckout()){ goToSecureCheckout('marketplace.html?checkout=1'); return; }
   stripeMode = 'cart';
   const count = cartCount(cart);
-  document.getElementById('stripeDetail').innerHTML = `<div><div class="font-bold text-sm">Panier — ${count} article(s)</div><div class="text-xs opacity-60">${cartShipping() ? `Livraison ${fmt(cartShipping())} incluse • ` : ''}livraison estimée 3 à 5 jours ouvrables</div></div><div class="font-bold">${fmt(cartTotal())}</div>`;
+  document.getElementById('stripeDetail').innerHTML = `<div><div class="font-bold text-sm">Panier — ${count} article(s)</div>${!isLoggedIn() && !IS_DEMO ? '<div class="text-xs opacity-60">Paiement en tant qu\'invité • reçu et code de réception par courriel</div>' : ''}<div class="text-xs opacity-60">${cartShipping() ? `Livraison ${fmt(cartShipping())} incluse • ` : ''}livraison estimée 3 à 5 jours ouvrables</div></div><div class="font-bold">${fmt(cartTotal())}</div>`;
   document.getElementById('stripePayLabel').textContent = `Payer ${fmt(cartTotal())}`;
   renderPaymentMethods();
   document.getElementById('stripeModal').classList.remove('hidden');
@@ -739,7 +708,7 @@ function renderPaymentMethods(){
   lucide.createIcons();
 }
 function openStripeModal(mode){
-  if(!isLoggedIn()){ requireLogin(mode==='cart' ? 'marketplace.html?checkout=1' : `marketplace.html?produit=${bookingItem ? encodeURIComponent(bookingItem.id) : ''}`); return; }
+  if(!canCheckout()){ goToSecureCheckout(mode==='cart' ? 'marketplace.html?checkout=1' : `marketplace.html?produit=${bookingItem ? encodeURIComponent(bookingItem.id) : ''}&reserver=1`); return; }
   if(mode==='booking' && !bookingItem) return;
   stripeMode = mode;
   if(mode==='booking'){
@@ -769,7 +738,8 @@ function withDemoListing(item){
 }
 // La commande n'est créée qu'au retour de Stripe, une fois le paiement vérifié côté serveur (mes-commandes.html).
 async function confirmStripe(){
-  if(!isLoggedIn()){ closeStripe(); requireLogin('marketplace.html'); return; }
+  if(!canCheckout()){ closeStripe(); goToSecureCheckout(stripeMode==='cart' ? 'marketplace.html?checkout=1' : 'marketplace.html'); return; }
+  const asGuest = !isLoggedIn() && !IS_DEMO;
   const items = (stripeMode==='cart' ? cart.map(c=>({id:c.id, qty:c.qty})) : [{id:bookingItem.id, qty:1}]).map(withDemoListing);
   const btn = document.getElementById('stripePayBtn');
   btn.disabled = true;
@@ -777,18 +747,19 @@ async function confirmStripe(){
   try{
     const res = await fetch('api/checkout', {
       method:'POST',
-      headers:{'Content-Type':'application/json', ...(await authHeaders())},
+      headers:{'Content-Type':'application/json', ...(asGuest ? {} : await authHeaders())},
       body: JSON.stringify({
         mode: stripeMode,
         items,
         slot: stripeMode==='booking' ? bookingSlot : '',
         slotAt: stripeMode==='booking' ? slotToIso(bookingSlot) : '',
         details: stripeMode==='booking' ? bookingDetails : '',
-        lang: getLangPersisted()
+        lang: getLangPersisted(),
+        guest: asGuest
       })
     });
     const data = await res.json().catch(()=>({}));
-    if(res.status===401){ closeStripe(); requireLogin(stripeMode==='cart' ? 'marketplace.html?checkout=1' : 'marketplace.html'); return; }
+    if(res.status===401){ closeStripe(); goToSecureCheckout(stripeMode==='cart' ? 'marketplace.html?checkout=1' : 'marketplace.html'); return; }
     if(!res.ok || !data.url) throw new Error(data.error || 'Paiement indisponible pour le moment.');
     window.location.href = data.url;
   }catch(err){
@@ -854,7 +825,11 @@ document.addEventListener('akwaone:listings', ()=>{
   filterMarket();
   if(!document.getElementById('cartModal').classList.contains('hidden')) renderCart();
   if(stripeMode==='cart' && !document.getElementById('stripeModal').classList.contains('hidden')) checkoutCart();
-  if(pendingProfileId!==null && listings.some(p=>p.id===pendingProfileId)){ openProfile(pendingProfileId); pendingProfileId = null; }
+  if(pendingProfileId!==null && listings.some(p=>p.id===pendingProfileId)){
+    openProfile(pendingProfileId);
+    if(new URLSearchParams(location.search).get('reserver')) openBooking(pendingProfileId);
+    pendingProfileId = null;
+  }
 });
 function applyUrlParams(){
   const params = new URLSearchParams(window.location.search);
@@ -865,9 +840,10 @@ function applyUrlParams(){
   filterMarket();
   if(params.get('produit')){
     const id = listingIdFrom(params.get('produit'));
-    if(listings.some(p=>p.id===id)) openProfile(id); else pendingProfileId = id;
+    if(listings.some(p=>p.id===id)){ openProfile(id); if(params.get('reserver')) openBooking(id); } else pendingProfileId = id;
   }
   if(params.get('checkout')) checkoutCart();
+  else if(params.get('panier')) openCart();
   if(params.get('paiement')==='annule'){
     showToast('Paiement annulé : votre panier est conservé.','info');
     // Retiré de l'adresse pour que le message ne réapparaisse pas à chaque rechargement.
@@ -881,7 +857,7 @@ renderLangOptions();
 renderCurrencyOptions();
 refreshNotifBadge();
 document.getElementById('roleSelect').value = currentRole;
-document.getElementById('deliverCityLabel').textContent = getDeliverCity();
+document.getElementById('deliverCityLabel').textContent = deliverCityLabel();
 if(currentRole==='admin') document.getElementById('adminPanel').classList.remove('hidden');
 renderCategoryData();
 setMarketTab('all');

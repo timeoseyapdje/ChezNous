@@ -13,16 +13,16 @@ function escapeHtml(s) {
 const money = (n) => `${Number(n || 0).toFixed(2)} $ CA`;
 const itemsText = (items) => (items || []).map(i => `${i.name} x${i.qty}`).join(', ');
 
-function layout(title, bodyHtml, cta) {
+function layout(title, bodyHtml, cta, guest = false) {
   return `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:auto;color:#131A17;line-height:1.5">
   <div style="padding:20px 0;border-bottom:2px solid #146B4F"><img src="${SITE}/assets/logos/akwaone-logo.png" alt="AkwaOne" height="32" style="height:32px"></div>
   <h2 style="color:#146B4F;font-size:20px;margin:24px 0 12px">${escapeHtml(title)}</h2>
   ${bodyHtml}
   ${cta ? `<p style="margin:24px 0"><a href="${SITE}/${cta.href}" style="background:#146B4F;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:bold;display:inline-block">${escapeHtml(cta.label)}</a></p>` : ''}
   <p style="font-size:12px;color:#777;border-top:1px solid #eee;padding-top:12px;margin-top:28px">
-    AkwaOne — boutique et marketplace de la diaspora africaine au Canada. Une marque d'AJ Cleaning.<br>
-    Vous recevez ce courriel car vous avez accepté les notifications par courriel. Pour ne plus les recevoir :
-    <a href="${SITE}/profil.html#notifications" style="color:#146B4F">Paramètres → Notifications</a>.
+    AkwaOne — Many cultures, one market. Boutique et marketplace au Nouveau-Brunswick.<br>
+    ${guest ? 'Vous recevez ce courriel car vous avez passé une commande sur AkwaOne en tant qu\'invité.' : `Vous recevez ce courriel car vous avez accepté les notifications par courriel. Pour ne plus les recevoir :
+    <a href="${SITE}/profil.html#notifications" style="color:#146B4F">Paramètres → Notifications</a>.`}
   </p></div>`;
 }
 
@@ -66,6 +66,12 @@ async function notifyUser(userId, subject, title, bodyHtml, cta) {
   return sendEmail(to, subject, layout(title, bodyHtml, cta));
 }
 
+// Acheteur d'une commande : un membre (s'il a accepté les courriels) ou un invité (courriel donné au paiement).
+async function notifyBuyer(o, subject, title, bodyHtml, cta) {
+  if (!o.buyer_id && o.guest_email) return sendEmail(o.guest_email, subject, layout(title, bodyHtml, null, true));
+  return notifyUser(o.buyer_id, subject, title, bodyHtml, cta);
+}
+
 // ----- Événements du cahier des charges (3.10) -----
 function orderBlock(o) {
   return `<p style="background:#F6F1E7;border-radius:12px;padding:12px 16px">
@@ -78,12 +84,23 @@ function orderBlock(o) {
 
 async function orderConfirmed(o) {
   const boutique = o.channel === 'boutique';
-  await notifyUser(o.buyer_id, `Commande #${o.order_number} confirmée — reçu AkwaOne`, 'Merci, votre commande est confirmée',
-    `<p>Votre paiement a bien été reçu. Voici votre reçu :</p>${orderBlock(o)}
-     ${boutique
-      ? '<p>Votre commande est préparée et expédiée par l\'équipe AkwaOne. Vous serez prévenu à la livraison.</p>'
-      : `<p>Votre paiement est conservé en sécurité jusqu'à la réception. Votre <b>code de réception</b> est affiché dans « Mes commandes » : donnez-le au vendeur uniquement quand tout est conforme.</p>`}`,
-    { href: 'mes-commandes.html', label: 'Voir ma commande' });
+  // Invité : reçu envoyé à l'adresse donnée au paiement, avec le code de réception (il n'a pas d'espace « Mes commandes »).
+  if (!o.buyer_id && o.guest_email) {
+    await sendEmail(o.guest_email, `Commande #${o.order_number} confirmée — reçu AkwaOne`, layout('Merci, votre commande est confirmée',
+      `<p>Votre paiement a bien été reçu. Voici votre reçu :</p>${orderBlock(o)}
+       ${boutique
+        ? '<p>Votre commande est préparée et expédiée par l\'équipe AkwaOne.</p>'
+        : `<p>Votre paiement est conservé en sécurité jusqu'à la réception. Votre <b>code de réception</b> : <b style="font-size:18px;letter-spacing:2px">${escapeHtml(o.release_code || '')}</b><br>Donnez-le au vendeur uniquement quand tout est conforme.</p>`}
+       <p>Une question sur cette commande ? Écrivez-nous à aide@akwaone.ca en indiquant le numéro #${o.order_number}.</p>`,
+      { href: 'connexion.html?inscription=1', label: 'Créer mon compte gratuit' }, true));
+  } else {
+    await notifyBuyer(o, `Commande #${o.order_number} confirmée — reçu AkwaOne`, 'Merci, votre commande est confirmée',
+      `<p>Votre paiement a bien été reçu. Voici votre reçu :</p>${orderBlock(o)}
+       ${boutique
+        ? '<p>Votre commande est préparée et expédiée par l\'équipe AkwaOne. Vous serez prévenu à la livraison.</p>'
+        : `<p>Votre paiement est conservé en sécurité jusqu'à la réception. Votre <b>code de réception</b> est affiché dans « Mes commandes » : donnez-le au vendeur uniquement quand tout est conforme.</p>`}`,
+      { href: 'mes-commandes.html', label: 'Voir ma commande' });
+  }
   if (!boutique && o.seller_id) {
     await notifyUser(o.seller_id, `Nouvelle commande #${o.order_number} à traiter`, 'Vous avez reçu une nouvelle commande',
       `${orderBlock(o)}${o.details ? `<p><b>Précisions du client :</b> ${escapeHtml(o.details)}</p>` : ''}
@@ -93,7 +110,7 @@ async function orderConfirmed(o) {
 }
 
 async function orderCancelled(o) {
-  await notifyUser(o.buyer_id, `Commande #${o.order_number} annulée`, 'Votre commande est annulée',
+  await notifyBuyer(o, `Commande #${o.order_number} annulée`, 'Votre commande est annulée',
     `${orderBlock(o)}<p>Le remboursement de <b>${money(o.amount_cad)}</b> est émis sur votre moyen de paiement d'origine (sous 5 jours ouvrables).</p>`,
     { href: 'mes-commandes.html', label: 'Mes commandes' });
   if (o.seller_id && o.channel !== 'boutique') {
@@ -104,7 +121,7 @@ async function orderCancelled(o) {
 }
 
 async function bookingReminder(o) {
-  return notifyUser(o.buyer_id, `Rappel : votre rendez-vous ${o.slot ? `du ${o.slot}` : ''} avec ${o.seller_name}`, 'Votre rendez-vous approche',
+  return notifyBuyer(o, `Rappel : votre rendez-vous ${o.slot ? `du ${o.slot}` : ''} avec ${o.seller_name}`, 'Votre rendez-vous approche',
     `${orderBlock(o)}<p>Annulation gratuite jusqu'à 24 h avant le créneau, depuis « Mes commandes ». Une question ? Écrivez au vendeur dans la messagerie.</p>`,
     { href: 'mes-commandes.html', label: 'Voir ma réservation' });
 }
@@ -118,7 +135,7 @@ async function disputeOpened(o) {
 
 async function disputeDecided(o, decision) {
   const buyerWins = decision === 'buyer';
-  await notifyUser(o.buyer_id, `Décision sur votre litige — commande #${o.order_number}`, 'Votre litige a été tranché',
+  await notifyBuyer(o, `Décision sur votre litige — commande #${o.order_number}`, 'Votre litige a été tranché',
     `${orderBlock(o)}<p>${buyerWins
       ? `Après examen des preuves, l'équipe AkwaOne a tranché en votre faveur : <b>${money(o.amount_cad)}</b> vous sont remboursés (sous 5 jours ouvrables).`
       : 'Après examen des preuves des deux parties, l\'équipe AkwaOne a tranché en faveur du vendeur : le paiement lui est versé.'}</p>`,
@@ -133,7 +150,7 @@ async function disputeDecided(o, decision) {
 }
 
 async function orderDelivered(o) {
-  await notifyUser(o.buyer_id, `Commande #${o.order_number} livrée`, 'Votre commande est livrée',
+  await notifyBuyer(o, `Commande #${o.order_number} livrée`, 'Votre commande est livrée',
     `${orderBlock(o)}<p>Merci pour votre achat ! Vous pouvez maintenant laisser un avis depuis « Mes commandes ».</p>`,
     { href: 'mes-commandes.html', label: 'Laisser un avis' });
 }
@@ -149,7 +166,7 @@ const TRACKING_URLS = {
 };
 async function orderShipped(o) {
   const link = TRACKING_URLS[o.tracking_carrier] ? TRACKING_URLS[o.tracking_carrier](o.tracking_number) : '';
-  return notifyUser(o.buyer_id, `Commande #${o.order_number} expédiée`, 'Votre commande est en route',
+  return notifyBuyer(o, `Commande #${o.order_number} expédiée`, 'Votre commande est en route',
     `${orderBlock(o)}<p><b>Transporteur :</b> ${escapeHtml(o.tracking_carrier || '—')}<br><b>Numéro de suivi :</b> ${escapeHtml(o.tracking_number)}</p>
      ${link ? `<p><a href="${link}" style="color:#146B4F">Suivre mon colis</a></p>` : ''}
      <p>À la réception, si tout est conforme, donnez votre code de réception au vendeur (visible dans « Mes commandes »).</p>`,

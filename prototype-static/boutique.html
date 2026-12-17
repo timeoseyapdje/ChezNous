@@ -11,28 +11,28 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/logos/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/logos/apple-touch-icon.png">
 <meta name="theme-color" content="#131A17">
-<meta name="description" content="La Boutique AkwaOne : nos propres produits africains sélectionnés et expédiés par notre équipe partout au Canada. Épicerie, wax, karité et plus.">
+<meta name="description" content="La Boutique AkwaOne : nos propres produits sélectionnés et expédiés par notre équipe au Nouveau-Brunswick. Épicerie, wax, karité et plus.">
 <link rel="canonical" href="https://www.akwaone.ca/boutique.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AkwaOne">
 <meta property="og:locale" content="fr_CA">
 <meta property="og:title" content="Boutique AkwaOne — Nos produits">
-<meta property="og:description" content="La Boutique AkwaOne : nos propres produits africains sélectionnés et expédiés par notre équipe partout au Canada. Épicerie, wax, karité et plus.">
+<meta property="og:description" content="La Boutique AkwaOne : nos propres produits sélectionnés et expédiés par notre équipe au Nouveau-Brunswick. Épicerie, wax, karité et plus.">
 <meta property="og:url" content="https://www.akwaone.ca/boutique.html">
 <meta property="og:image" content="https://www.akwaone.ca/assets/logos/akwaone-og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Boutique AkwaOne — Nos produits">
-<meta name="twitter:description" content="La Boutique AkwaOne : nos propres produits africains sélectionnés et expédiés par notre équipe partout au Canada. Épicerie, wax, karité et plus.">
+<meta name="twitter:description" content="La Boutique AkwaOne : nos propres produits sélectionnés et expédiés par notre équipe au Nouveau-Brunswick. Épicerie, wax, karité et plus.">
 <meta name="twitter:image" content="https://www.akwaone.ca/assets/logos/akwaone-og.png">
-<link rel="stylesheet" href="assets/tailwind.css?v=20261125a">
+<link rel="stylesheet" href="assets/tailwind.css?v=20261217a">
 <script src="assets/lucide.min.js"></script>
-<script src="assets/i18n-en.js?v=20261125a"></script>
-<script src="assets/catalog.js?v=20261125a"></script>
-<script src="assets/shared.js?v=20261125a"></script>
+<script src="assets/i18n-en.js?v=20261217a"></script>
+<script src="assets/catalog.js?v=20261217a"></script>
+<script src="assets/shared.js?v=20261217a"></script>
 <script src="assets/vendor/supabase-2.45.4.js"></script>
-<script src="assets/auth.js?v=20261125a"></script>
+<script src="assets/auth.js?v=20261217a"></script>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 *{scroll-behavior:smooth}
@@ -53,7 +53,7 @@ body{background:#FFFFFF;color:#131A17}
   <div class="bg-ink text-white rounded-2xl p-6 md:p-10">
     <span class="bg-white text-ink text-[11px] font-bold tracking-widest px-3 py-1 rounded-full">BOUTIQUE EN LIGNE</span>
     <h1 class="font-display font-black text-[28px] md:text-[44px] leading-[1.1] mt-4">La boutique AkwaOne</h1>
-    <p class="text-sm md:text-[15px] opacity-80 mt-3 max-w-[560px]">Uniquement les produits d'AkwaOne, sélectionnés et expédiés directement par notre équipe partout au Canada.</p>
+    <p class="text-sm md:text-[15px] opacity-80 mt-3 max-w-[560px]">Uniquement les produits d'AkwaOne, sélectionnés et expédiés directement par notre équipe au Nouveau-Brunswick.</p>
     <a href="marketplace.html" class="inline-flex items-center gap-2 mt-5 text-sm font-semibold underline underline-offset-4 opacity-90 hover:opacity-100">Vous cherchez les vendeurs indépendants ? Voir la Marketplace <i data-lucide="arrow-right" class="w-4 h-4"></i></a>
   </div>
 
@@ -72,7 +72,7 @@ body{background:#FFFFFF;color:#131A17}
     <div class="grid md:grid-cols-3 gap-8 text-sm">
       <div>
         <div class="flex items-center gap-2 font-display font-bold text-lg"><img src="assets/logos/akwaone-icone.svg" alt="" width="32" height="32" class="w-8 h-8 rounded-lg"> AkwaOne</div>
-        <p class="opacity-60 mt-3 leading-relaxed">Boutique en ligne et marketplace de la diaspora africaine, active partout au Canada.</p>
+        <p class="opacity-60 mt-3 leading-relaxed">Many cultures, one market. Boutique en ligne et marketplace à Bathurst, Moncton, Shippagan et Tracadie (Nouveau-Brunswick).</p>
       </div>
       <div>
         <div class="font-semibold">Explorer</div>
@@ -101,7 +101,7 @@ body{background:#FFFFFF;color:#131A17}
         </ul>
       </div>
     </div>
-    <div class="mt-8 pt-6 border-t border-line text-xs opacity-50">© 2026 AJ Cleaning. Tous droits réservés.</div>
+    <div class="mt-8 pt-6 border-t border-line text-xs opacity-50">© 2026 AkwaOne. Tous droits réservés.</div>
   </div>
 </footer>
 
@@ -142,8 +142,7 @@ function showToast(msg){
 }
 
 function addBoutiqueToCart(id){
-  cartAdd(id, 1);
-  showToast(isEn() ? 'Added to cart' : 'Ajouté au panier');
+  if(cartAdd(id, 1)) showToast(isEn() ? 'Added to cart' : 'Ajouté au panier');
 }
 
 function renderFilters(){
@@ -174,31 +173,12 @@ function renderBoutique(){
     lucide.createIcons();
     return;
   }
-  document.getElementById('boutiqueGrid').innerHTML = items.map(p=>`
-    <div class="bg-white rounded-xl border border-line overflow-hidden card-hover group flex flex-col">
-      <div class="relative h-[180px] overflow-hidden">
-        <img alt="" src="${escapeHtmlGlobal(p.cover)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-[1.04] transition duration-500">
-        <div class="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent"></div>
-        <div class="absolute top-3 left-3 bg-forest text-white rounded-full px-3 py-1 text-[11px] font-bold tracking-widest">AKWAONE</div>
-        <div class="absolute top-3 right-3 bg-ink text-white rounded-full px-2 py-1 text-xs font-bold">${p.reviews>0 ? `${p.rating} (${p.reviews})` : (isEn() ? 'New' : 'Nouveau')}</div>
-      </div>
-      <div class="p-4 flex flex-col flex-1">
-        <div class="font-semibold text-[15px] leading-tight">${escapeHtmlGlobal(p.name)}</div>
-        <div class="text-xs opacity-60 mt-1">${escapeHtmlGlobal(p.desc)}</div>
-        <div class="flex flex-wrap gap-1.5 mt-3">
-          ${(p.tags||[]).map(t=>`<span class="text-[11px] bg-sand border border-line px-2 py-1 rounded-full">${escapeHtmlGlobal(t)}</span>`).join('')}
-        </div>
-        <div class="flex items-center justify-between mt-auto pt-4">
-          <span class="font-bold">${fmt(p.price)}</span>
-          <button onclick="addBoutiqueToCart(${jsArg(p.id)})" class="bg-forest hover:brightness-110 text-white rounded-full px-4 py-2 text-sm font-bold">${isEn() ? 'Add to cart' : 'Ajouter au panier'}</button>
-        </div>
-      </div>
-    </div>
-  `).join('');
+  document.getElementById('boutiqueGrid').innerHTML = items.map(p=>productCardHtml(p, { addAction:`addBoutiqueToCart(${jsArg(p.id)})` })).join('');
   lucide.createIcons();
 }
 
 document.addEventListener('akwaone:listings', ()=>{ renderFilters(); renderBoutique(); });
+document.addEventListener('akwaone:favorites', renderBoutique);
 renderFilters();
 renderBoutique();
 lucide.createIcons();
