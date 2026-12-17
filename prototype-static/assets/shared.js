@@ -1,3 +1,16 @@
+// « Rester connecté » décoché : la session s'arrête à la fermeture du navigateur.
+(function enforceSessionOnly(){
+  let temp = false;
+  try{ temp = localStorage.getItem('akwaone_session_only')==='1' && sessionStorage.getItem('akwaone_session_alive')!=='1'; }catch(e){}
+  if(!temp) { try{ sessionStorage.setItem('akwaone_session_alive','1'); }catch(e){} return; }
+  try{
+    ['akwaone_logged_in','akwaone_user','akwaone_server_role','akwaone_role','akwaone_orders','akwaone_messages_v1','akwaone_read_notifs','akwaone_server_notifs','akwaone_session_only'].forEach(k=>localStorage.removeItem(k));
+    Object.keys(localStorage).filter(k=>/^sb-.*-auth-token$/.test(k)).forEach(k=>localStorage.removeItem(k));
+    sessionStorage.setItem('akwaone_session_alive','1');
+  }catch(e){}
+})();
+
+
 // Pages réservées aux utilisateurs connectés : sans session, on les masque de la navigation
 // et un accès direct renvoie vers la connexion, qui ramène ensuite à la page demandée.
 const PRIVATE_PAGES = ['mes-commandes.html','messagerie.html','tableau-de-bord.html','profil.html'];
@@ -101,102 +114,25 @@ function listingIdFrom(value){
   return /^\d+$/.test(v) ? Number(v) : v;
 }
 
+// Devise unique : dollar canadien. Les prix sont stockés, affichés et payés en CAD.
 const CUR = {
-  CAD: { rate: 1, label: 'CAD — Dollar canadien', fmt: v => `${v.toFixed(2)} $` },
-  USD: { rate: 0.73, label: 'USD — Dollar américain', fmt: v => `${v.toFixed(2)} $US` },
-  XOF: { rate: 446, label: 'XOF — Franc CFA (Afrique de l\'Ouest)', fmt: v => `${Math.round(v).toLocaleString('fr-FR')} FCFA` },
-  XAF: { rate: 446, label: 'XAF — Franc CFA (Afrique centrale)', fmt: v => `${Math.round(v).toLocaleString('fr-FR')} FCFA` },
-  NGN: { rate: 1120, label: 'NGN — Naira nigérian', fmt: v => `${Math.round(v).toLocaleString('fr-FR')} ₦` },
-  GHS: { rate: 10.9, label: 'GHS — Cedi ghanéen', fmt: v => `${v.toFixed(2)} GH₵` },
-  ZAR: { rate: 13.4, label: 'ZAR — Rand sud-africain', fmt: v => `${v.toFixed(2)} R` },
-  EGP: { rate: 36, label: 'EGP — Livre égyptienne', fmt: v => `${v.toFixed(2)} EGP` },
-  MAD: { rate: 7.3, label: 'MAD — Dirham marocain', fmt: v => `${v.toFixed(2)} DH` },
-  DZD: { rate: 98, label: 'DZD — Dinar algérien', fmt: v => `${v.toFixed(2)} DA` },
-  TND: { rate: 2.3, label: 'TND — Dinar tunisien', fmt: v => `${v.toFixed(3)} DT` },
-  LYD: { rate: 3.6, label: 'LYD — Dinar libyen', fmt: v => `${v.toFixed(3)} LD` },
-  KES: { rate: 94, label: 'KES — Shilling kényan', fmt: v => `${Math.round(v).toLocaleString('fr-FR')} KSh` },
-  TZS: { rate: 1900, label: 'TZS — Shilling tanzanien', fmt: v => `${Math.round(v).toLocaleString('fr-FR')} TSh` },
-  UGX: { rate: 2700, label: 'UGX — Shilling ougandais', fmt: v => `${Math.round(v).toLocaleString('fr-FR')} USh` },
-  RWF: { rate: 990, label: 'RWF — Franc rwandais', fmt: v => `${Math.round(v).toLocaleString('fr-FR')} FRw` },
-  BIF: { rate: 2130, label: 'BIF — Franc burundais', fmt: v => `${Math.round(v).toLocaleString('fr-FR')} FBu` },
-  ETB: { rate: 88, label: 'ETB — Birr éthiopien', fmt: v => `${v.toFixed(2)} Br` },
-  SOS: { rate: 415, label: 'SOS — Shilling somalien', fmt: v => `${Math.round(v).toLocaleString('fr-FR')} Sh.So.` },
-  DJF: { rate: 103, label: 'DJF — Franc djiboutien', fmt: v => `${Math.round(v).toLocaleString('fr-FR')} Fdj` },
-  SDG: { rate: 440, label: 'SDG — Livre soudanaise', fmt: v => `${v.toFixed(2)} SDG` },
-  SSP: { rate: 950, label: 'SSP — Livre sud-soudanaise', fmt: v => `${v.toFixed(2)} SSP` },
-  ERN: { rate: 11, label: 'ERN — Nakfa érythréen', fmt: v => `${v.toFixed(2)} Nfk` },
-  GMD: { rate: 51, label: 'GMD — Dalasi gambien', fmt: v => `${v.toFixed(2)} D` },
-  GNF: { rate: 6300, label: 'GNF — Franc guinéen', fmt: v => `${Math.round(v).toLocaleString('fr-FR')} FG` },
-  SLE: { rate: 16.5, label: 'SLE — Leone sierra-léonais', fmt: v => `${v.toFixed(2)} Le` },
-  LRD: { rate: 137, label: 'LRD — Dollar libérien', fmt: v => `${v.toFixed(2)} L$` },
-  CVE: { rate: 74, label: 'CVE — Escudo cap-verdien', fmt: v => `${v.toFixed(2)} $` },
-  STN: { rate: 16.8, label: 'STN — Dobra santoméen', fmt: v => `${v.toFixed(2)} Db` },
-  AOA: { rate: 660, label: 'AOA — Kwanza angolais', fmt: v => `${Math.round(v).toLocaleString('fr-FR')} Kz` },
-  MZN: { rate: 47, label: 'MZN — Metical mozambicain', fmt: v => `${v.toFixed(2)} MT` },
-  ZMW: { rate: 19, label: 'ZMW — Kwacha zambien', fmt: v => `${v.toFixed(2)} ZK` },
-  MWK: { rate: 1270, label: 'MWK — Kwacha malawite', fmt: v => `${Math.round(v).toLocaleString('fr-FR')} MK` },
-  ZWL: { rate: 12, label: 'ZWL — Dollar zimbabwéen', fmt: v => `${v.toFixed(2)} Z$` },
-  BWP: { rate: 10, label: 'BWP — Pula botswanais', fmt: v => `${v.toFixed(2)} P` },
-  NAD: { rate: 13.4, label: 'NAD — Dollar namibien', fmt: v => `${v.toFixed(2)} N$` },
-  LSL: { rate: 13.4, label: 'LSL — Loti lesothan', fmt: v => `${v.toFixed(2)} L` },
-  SZL: { rate: 13.4, label: 'SZL — Lilangeni eswatinien', fmt: v => `${v.toFixed(2)} E` },
-  MGA: { rate: 3200, label: 'MGA — Ariary malgache', fmt: v => `${Math.round(v).toLocaleString('fr-FR')} Ar` },
-  KMF: { rate: 340, label: 'KMF — Franc comorien', fmt: v => `${Math.round(v).toLocaleString('fr-FR')} CF` },
-  SCR: { rate: 9.9, label: 'SCR — Roupie seychelloise', fmt: v => `${v.toFixed(2)} SR` },
-  MUR: { rate: 34, label: 'MUR — Roupie mauricienne', fmt: v => `${v.toFixed(2)} Rs` },
-  MRU: { rate: 29, label: 'MRU — Ouguiya mauritanien', fmt: v => `${v.toFixed(2)} UM` }
+  CAD: { rate: 1, label: 'CAD — Dollar canadien', fmt: v => `${v.toFixed(2)} $` }
 };
 
-function getCurrency(){
-  try{ return localStorage.getItem('akwaone_currency') || 'CAD'; }catch(e){ return 'CAD'; }
-}
-// Taux de change à jour (cahier 3.14) : source publique quotidienne, base CAD, gardée 12 h dans le navigateur.
-// Les prix restent stockés et payés en CAD ; sans réseau, les taux ci-dessus servent de repli.
-const RATES_URL = 'https://open.er-api.com/v6/latest/CAD';
-function applyRates(rates){
-  if(!rates) return false;
-  let changed = false;
-  Object.keys(CUR).forEach(code=>{
-    const r = Number(rates[code]);
-    if(code!=='CAD' && r > 0 && isFinite(r)){ if(CUR[code].rate !== r) changed = true; CUR[code].rate = r; }
-  });
-  return changed;
-}
-(function loadRates(){
-  let cached = null;
-  try{ cached = JSON.parse(localStorage.getItem('akwaone_rates') || 'null'); }catch(e){}
-  if(cached) applyRates(cached.rates);
-  if(cached && Date.now() - cached.at < 12*3600*1000) return;
-  fetch(RATES_URL).then(r=>r.ok ? r.json() : null).then(data=>{
-    if(!data || data.result !== 'success' || !data.rates) return;
-    try{ localStorage.setItem('akwaone_rates', JSON.stringify({ at: Date.now(), rates: data.rates })); }catch(e){}
-    // Prix déjà affichés dans une autre devise : on les recalcule avec les nouveaux taux.
-    if(applyRates(data.rates) && window.currency && window.currency!=='CAD' && typeof onCurrencyChange === 'function') onCurrencyChange();
-  }).catch(()=>{});
-})();
-
+function getCurrency(){ return 'CAD'; }
 function setCurrency(c){
-  try{ localStorage.setItem('akwaone_currency', c); }catch(e){}
-  window.currency = c;
+  try{ localStorage.removeItem('akwaone_currency'); }catch(e){}
+  window.currency = 'CAD';
   if(typeof onCurrencyChange === 'function') onCurrencyChange();
 }
 function fmt(amountCad){
   const c = CUR[window.currency] || CUR.CAD;
   return c.fmt(amountCad * c.rate);
 }
+// Devise unique (CAD) : la liste de l'en-tête est retirée.
 function renderCurrencyOptions(){
   const sel = document.getElementById('currencySelect');
-  if(!sel) return;
-  const groups = {
-    'Amérique du Nord': ['CAD','USD'],
-    'Afrique': Object.keys(CUR).filter(k=>!['CAD','USD'].includes(k))
-  };
-  sel.innerHTML = Object.entries(groups).map(([label, codes])=>`
-    <optgroup label="${label}">
-      ${codes.map(code=>`<option value="${code}" class="text-ink">${CUR[code].label}</option>`).join('')}
-    </optgroup>
-  `).join('');
-  sel.value = window.currency;
+  if(sel){ sel.innerHTML = '<option value="CAD">CAD</option>'; sel.value = 'CAD'; sel.style.display = 'none'; sel.setAttribute('aria-hidden','true'); }
 }
 
 const LANGS = { fr: 'Français', en: 'English' };
@@ -569,6 +505,13 @@ function listingFromRow(r){
     id: r.id, sellerId: r.seller_id, channel: r.channel==='boutique' ? 'boutique' : 'marketplace', cat: r.category, type: r.type, name: r.name, price: Number(r.price_cad),
     seller: r.seller_name, city: r.city, desc: r.description || '', tags: [], rating: Number(r.rating) || 0, reviews: Number(r.reviews) || 0, plan: ['pro','premium'].includes(r.plan) ? r.plan : 'basique',
     shipping: Number(r.shipping_cad) || 0,
+    // Révisions Rev00 (migration 0017) : prix barré, stock et seuil, code produit, photos supplémentaires, brouillon.
+    compareAt: Number(r.compare_at_cad) > Number(r.price_cad) ? Number(r.compare_at_cad) : 0,
+    stock: r.stock === null || r.stock === undefined ? null : Number(r.stock),
+    lowStock: r.low_stock_threshold === null || r.low_stock_threshold === undefined ? null : Number(r.low_stock_threshold),
+    sku: r.sku || '',
+    images: Array.isArray(r.images) ? r.images.map(safeImageUrl).filter(Boolean) : [],
+    draft: !!r.draft,
     active: r.active !== false, createdAt: r.created_at,
     accent: /^#[0-9a-f]{6}$/i.test(r.shop_accent || '') ? r.shop_accent : '',
     cover: safeImageUrl(r.cover_url) || DEFAULT_COVER, image: DEFAULT_AVATAR
@@ -589,7 +532,8 @@ function getAllListings(){
   const ids = new Set(CATALOG.map(p=>p.id));
   let boutiqueExtras = [];
   try{ boutiqueExtras = JSON.parse(localStorage.getItem('akwaone_boutique_catalog') || '[]').filter(p=>p && p.channel==='boutique'); }catch(e){}
-  const fromSellers = getSellerListings().filter(p=>p && !ids.has(p.id)).map(p=>({
+  // Les brouillons du vendeur ne sont pas publiés.
+  const fromSellers = getSellerListings().filter(p=>p && !ids.has(p.id) && !p.draft).map(p=>({
     tags:[], desc:'', rating:5, reviews:0, plan:'basique', ...p,
     cover: safeImageUrl(p.cover) || DEFAULT_COVER,
     image: safeUrl(p.image) || DEFAULT_AVATAR
@@ -600,28 +544,36 @@ function orderTotal(o){
   return typeof o.total==='number' ? o.total : o.price;
 }
 
-const CITIES = ['Toronto','Montréal','Vancouver','Calgary','Ottawa','Québec','Winnipeg','Edmonton'];
+// Villes desservies (Nouveau-Brunswick). Aucune ville n'est choisie d'office : Bathurst est le premier choix proposé.
+const CITIES = ['Bathurst','Moncton','Shippagan','Tracadie'];
+const CITY_PROVINCE = 'NB';
 
 function getDeliverCity(){
-  try{ return localStorage.getItem('akwaone_city') || 'Toronto'; }catch(e){ return 'Toronto'; }
+  let c = '';
+  try{ c = localStorage.getItem('akwaone_city') || ''; }catch(e){}
+  return CITIES.includes(c) ? c : '';
 }
+function deliverCityLabel(){ const c = getDeliverCity(); return c ? `${c}, ${CITY_PROVINCE}` : 'Choisir une ville'; }
 function setDeliverCity(city){
+  if(!CITIES.includes(city)) return;
   try{ localStorage.setItem('akwaone_city', city); }catch(e){}
   const label = document.getElementById('deliverCityLabel');
-  if(label) label.textContent = city;
+  if(label) label.textContent = deliverCityLabel();
   const menu = document.getElementById('deliverMenu');
   if(menu) menu.classList.add('hidden');
   const cityFilter = document.getElementById('filterCity');
   if(cityFilter && typeof filterMarket==='function'){ cityFilter.value = city; filterMarket(); }
 }
 function hasChosenDeliverCity(){
-  try{ return !!localStorage.getItem('akwaone_city'); }catch(e){ return false; }
+  return !!getDeliverCity();
 }
 function toggleDeliverMenu(){
   const menu = document.getElementById('deliverMenu');
   if(!menu) return;
   if(menu.classList.contains('hidden')){
-    menu.innerHTML = CITIES.map(c=>`<button onclick="setDeliverCity('${c}')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-sand text-ink text-sm">${c}</button>`).join('');
+    const current = getDeliverCity();
+    menu.innerHTML = `<div class="px-3 pt-1 pb-2 text-[11px] font-bold tracking-widest opacity-50 text-ink">NOUVEAU-BRUNSWICK (NB)</div>`
+      + CITIES.map(c=>`<button onclick="setDeliverCity('${c}')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-sand text-ink text-sm flex items-center justify-between">${c}${c===current?'<span class="text-forest font-bold">✓</span>':''}</button>`).join('');
   }
   menu.classList.toggle('hidden');
 }
@@ -743,12 +695,19 @@ function ensureCartModal(){
     </div>`;
   document.body.appendChild(div.firstElementChild);
 }
+// Ajout au panier commun : refuse un produit épuisé ou une quantité supérieure au stock. Renvoie true si ajouté.
 function cartAdd(id, qty=1){
   const cart = getCart();
+  const p = getAllListings().find(x=>x.id===id), st = listingStockInfo(p);
+  const inCart = (cart.find(c=>c.id===id) || {}).qty || 0;
+  const warn = (m)=>{ if(typeof showToast==='function') showToast(m,'info'); };
+  if(st && st.out){ warn('Ce produit est en rupture de stock.'); return false; }
+  if(st && inCart + qty > p.stock){ warn(`Il ne reste que ${p.stock} exemplaire${p.stock>1?'s':''}.`); return false; }
   const it = cart.find(c=>c.id===id);
   if(it) it.qty += qty; else cart.push({id, qty});
   setCart(cart);
   refreshCartBadge();
+  return true;
 }
 function renderCartGeneric(){
   const cart = getCart();
@@ -813,7 +772,7 @@ function renderSiteHeader(active){
         <img src="assets/logos/akwaone-icone.svg" alt="" width="36" height="36" class="w-9 h-9 rounded-lg shrink-0">
         <div class="leading-none">
           <div class="font-display font-bold text-lg">AkwaOne</div>
-          <div class="text-[9px] opacity-60 tracking-wider">DIASPORA AFRICAINE • CANADA</div>
+          <div class="text-[9px] opacity-60 tracking-wider">MANY CULTURES, ONE MARKET.</div>
         </div>
       </a>
       <div class="relative shrink-0">
@@ -821,7 +780,7 @@ function renderSiteHeader(active){
           <i data-lucide="map-pin" class="w-4 h-4"></i>
           <div class="text-left leading-tight">
             <div class="text-[10px]">Livrer à</div>
-            <div class="font-semibold" id="deliverCityLabel">Toronto</div>
+            <div class="font-semibold" id="deliverCityLabel">Choisir une ville</div>
           </div>
         </button>
         <div id="deliverMenu" class="dropdown-panel hidden"></div>
@@ -967,7 +926,7 @@ function setupMobilePrefs(){
   const wrap = document.createElement('div');
   wrap.id = 'prefsWrap';
   wrap.className = 'relative';
-  wrap.innerHTML = `<button id="prefsBtn" onclick="togglePrefsMenu()" aria-label="Langue, devise et ville" class="hover:opacity-80"><i data-lucide="globe" class="w-5 h-5"></i></button><div id="prefsMenu" class="dropdown-panel hidden"></div>`;
+  wrap.innerHTML = `<button id="prefsBtn" onclick="togglePrefsMenu()" aria-label="Langue et ville" class="hover:opacity-80"><i data-lucide="globe" class="w-5 h-5"></i></button><div id="prefsMenu" class="dropdown-panel hidden"></div>`;
   group.insertBefore(wrap, anchor.parentElement);
   if(typeof lucide!=='undefined') lucide.createIcons({root:wrap});
 }
@@ -975,16 +934,14 @@ function togglePrefsMenu(){
   const menu = document.getElementById('prefsMenu');
   if(!menu) return;
   if(!menu.classList.contains('hidden')){ menu.classList.add('hidden'); return; }
-  const lang = document.getElementById('langSelect'), cur = document.getElementById('currencySelect');
+  const lang = document.getElementById('langSelect');
   const field = 'width:100%;margin-top:4px;border:1px solid #E5E5E5;border-radius:12px;padding:10px 12px;background:#fff;color:#131A17';
   menu.innerHTML = `<div class="p-2 space-y-3 text-ink text-sm">
     <label class="block"><span class="text-xs font-bold tracking-widest opacity-60">LANGUE</span><select style="${field}" onchange="setLang(this.value)">${lang ? lang.innerHTML : ''}</select></label>
-    <label class="block"><span class="text-xs font-bold tracking-widest opacity-60">DEVISE</span><select style="${field}" onchange="setCurrency(this.value)">${cur ? cur.innerHTML : ''}</select></label>
-    <label class="block"><span class="text-xs font-bold tracking-widest opacity-60">LIVRER À</span><select style="${field}" onchange="setDeliverCity(this.value)">${CITIES.map(c=>`<option ${c===getDeliverCity()?'selected':''}>${c}</option>`).join('')}</select></label>
+    <label class="block"><span class="text-xs font-bold tracking-widest opacity-60">LIVRER À</span><select style="${field}" onchange="setDeliverCity(this.value)">${getDeliverCity() ? '' : '<option value="" selected disabled>Choisir une ville</option>'}${CITIES.map(c=>`<option value="${c}" ${c===getDeliverCity()?'selected':''}>${c}, ${CITY_PROVINCE}</option>`).join('')}</select></label>
   </div>`;
   const selects = menu.querySelectorAll('select');
   if(lang) selects[0].value = lang.value;
-  if(cur) selects[1].value = cur.value;
   menu.classList.remove('hidden');
 }
 document.addEventListener('DOMContentLoaded', setupMobilePrefs);
@@ -1056,7 +1013,7 @@ function initSiteHeader(active){
   refreshCartBadge();
   updateAccountButtonGlobal();
   const cityLabel = document.getElementById('deliverCityLabel');
-  if(cityLabel) cityLabel.textContent = getDeliverCity();
+  if(cityLabel) cityLabel.textContent = deliverCityLabel();
   restrictRoleSelect();
   const dashSlot = document.getElementById('navDashboardLink');
   if(dashSlot && getRolePersisted()!=='buyer'){
@@ -1068,11 +1025,23 @@ function initSiteHeader(active){
 const CHAT_AVATAR_URL = 'assets/malik-airpods.jpg';
 const CHAT_AVATAR_GUIDE_URL = 'assets/malik-classic.jpg';
 
+// Malik n'apparaît qu'après un moment, pour laisser consulter la page ; il s'affiche tout de suite si on l'appelle.
+const MALIK_DELAY_MS = 12000;
+function revealMalik(){
+  const btn = document.getElementById('malikBtn');
+  if(btn) btn.classList.remove('malik-waiting');
+}
 function renderChatWidget(){
   if(document.getElementById('malikBtn')) return;
+  if(!document.getElementById('malikDelayStyle')){
+    const st = document.createElement('style');
+    st.id = 'malikDelayStyle';
+    st.textContent = '#malikBtn{transition:opacity .4s,transform .4s}#malikBtn.malik-waiting{opacity:0;transform:scale(.6);pointer-events:none}';
+    document.head.appendChild(st);
+  }
   const div = document.createElement('div');
   div.innerHTML = `
-  <button id="malikBtn" onclick="toggleChat()" class="fixed z-[65] rounded-full shadow-xl border-none p-0 overflow-hidden" style="bottom:96px;right:20px;width:60px;height:60px;background:#146B4F" title="Discuter avec Malik">
+  <button id="malikBtn" onclick="toggleChat()" class="malik-waiting fixed z-[65] rounded-full shadow-xl border-none p-0 overflow-hidden" style="bottom:96px;right:20px;width:60px;height:60px;background:#146B4F" title="Discuter avec Malik">
     <img alt="" src="${CHAT_AVATAR_URL}" class="w-full h-full object-cover" style="object-position:50% 12%">
   </button>
   <div id="malikBox" class="fixed z-[70] bg-white rounded-2xl shadow-2xl flex-col overflow-hidden hidden" style="bottom:164px;right:20px;width:360px;max-width:92vw;height:500px;max-height:70vh">
@@ -1093,11 +1062,13 @@ function renderChatWidget(){
   </div>`;
   while(div.firstElementChild){ document.body.appendChild(div.firstElementChild); }
   if(typeof lucide !== 'undefined') lucide.createIcons();
+  setTimeout(revealMalik, MALIK_DELAY_MS);
 }
 
 let chatStarted = false;
 function toggleChat(){
   renderChatWidget();
+  revealMalik();
   const panel = document.getElementById('malikBox');
   const opening = panel.classList.contains('hidden');
   panel.classList.toggle('hidden');
@@ -1238,7 +1209,7 @@ const BOT_ANSWERS = {
     returns:"Un service peut être annulé gratuitement jusqu'à 24h avant. Pour les produits, voir notre page <a href='retours-remboursement.html' class='underline text-forest'>Retours & remboursements</a>.",
     payment:"Vos paiements sont retenus de façon sécurisée jusqu'à confirmation de réception avec votre code de livraison. En cas de litige, notre équipe tranche après examen des preuves des deux parties.",
     categories:"Six catégories sont disponibles : Épicerie africaine, Mode & tissus, Beauté & cheveux afro, Artisanat & décoration, Cuisine maison & traiteur, et Services communautaires.",
-    shop:"La <a href='boutique.html' class='underline text-forest'>Boutique AkwaOne</a> regroupe uniquement nos propres produits, expédiés par nous. La <a href='marketplace.html' class='underline text-forest'>Marketplace</a> regroupe ceux des vendeurs indépendants de la diaspora.",
+    shop:"La <a href='boutique.html' class='underline text-forest'>Boutique AkwaOne</a> regroupe uniquement nos propres produits, expédiés par nous. La <a href='marketplace.html' class='underline text-forest'>Marketplace</a> regroupe ceux des vendeurs indépendants de toutes les cultures.",
     order:"Parcourez la <a href='boutique.html' class='underline text-forest'>Boutique AkwaOne</a> (nos produits) ou la <a href='marketplace.html' class='underline text-forest'>Marketplace</a> (vendeurs indépendants), ajoutez un produit au panier, puis finalisez votre achat.",
     account:"Cliquez sur « Se connecter » en haut de la page pour gérer votre profil et vos commandes.",
     reviews:"Seuls les acheteurs ayant réellement payé peuvent laisser un avis, pour garantir des avis fiables.",
@@ -1254,7 +1225,7 @@ const BOT_ANSWERS = {
     returns:"A service can be cancelled for free up to 24h before. For products, see our <a href='retours-remboursement.html' class='underline text-forest'>Returns & refunds</a> page.",
     payment:"Your payment is held securely until you confirm receipt with your delivery code. In case of a dispute, our team decides after reviewing evidence from both sides.",
     categories:"Six categories are available: African grocery, Fashion & fabrics, Afro beauty & hair, Crafts & decor, Home cooking & catering, and Community services.",
-    shop:"The <a href='boutique.html' class='underline text-forest'>AkwaOne Shop</a> only contains our own products, shipped by us. The <a href='marketplace.html' class='underline text-forest'>Marketplace</a> gathers products from independent diaspora sellers.",
+    shop:"The <a href='boutique.html' class='underline text-forest'>AkwaOne Shop</a> only contains our own products, shipped by us. The <a href='marketplace.html' class='underline text-forest'>Marketplace</a> gathers products from independent sellers from every culture.",
     order:"Browse the <a href='boutique.html' class='underline text-forest'>AkwaOne Shop</a> (our products) or the <a href='marketplace.html' class='underline text-forest'>Marketplace</a> (independent sellers), add a product to your cart, then check out.",
     account:"Click « Sign in » at the top of the page to manage your profile and orders.",
     reviews:"Only buyers who actually paid can leave a review, so reviews stay trustworthy.",
@@ -1558,6 +1529,13 @@ function writeIdList(key, list){ try{ localStorage.setItem(key, JSON.stringify(l
 function getFavorites(){ return readIdList('akwaone_favorites'); }
 function isFavorite(id){ return getFavorites().some(x=>String(x)===String(id)); }
 function toggleFavorite(id){
+  // Favoris réservés aux clients qui ont un compte : sinon, on propose de se connecter puis on revient ici.
+  if(!isLoggedIn()){
+    const msg = 'Connectez-vous ou créez un compte pour enregistrer vos favoris.';
+    if(typeof showToast==='function') showToast(msg,'info');
+    setTimeout(()=>{ window.location.href = 'connexion.html?retour=' + encodeURIComponent((location.pathname.split('/').pop() || 'index.html') + location.search); }, 900);
+    return false;
+  }
   const list = getFavorites();
   const on = !list.some(x=>String(x)===String(id));
   writeIdList('akwaone_favorites', on ? [id, ...list].slice(0, 200) : list.filter(x=>String(x)!==String(id)));
@@ -1590,18 +1568,176 @@ function trackingUrl(carrier, n){
   })[carrier] || '';
 }
 
-// Suggestions pendant la frappe dans la recherche : noms d'annonces, vendeurs et catégories.
-function refreshSearchSuggestions(){
-  const input = document.getElementById('heroSearch');
-  if(!input || typeof getAllListings!=='function') return;
-  let list = document.getElementById('searchSuggestions');
-  if(!list){ list = document.createElement('datalist'); list.id = 'searchSuggestions'; document.body.appendChild(list); }
-  input.setAttribute('list', 'searchSuggestions');
-  input.setAttribute('autocomplete', 'off');
-  const words = new Set();
-  getAllListings().forEach(p=>{ if(p.name) words.add(p.name); if(p.seller) words.add(p.seller); });
-  (typeof CATEGORIES!=='undefined' ? CATEGORIES : []).forEach(c=>words.add(c.label));
-  list.innerHTML = [...words].slice(0, 300).map(w=>`<option value="${escapeHtmlGlobal(w)}"></option>`).join('');
+// ----- Fiche produit (Rev00) : prix promotionnel, stock, code produit -----
+function listingDiscountPct(p){
+  return p && p.compareAt > p.price ? Math.round((1 - p.price / p.compareAt) * 100) : 0;
 }
-document.addEventListener('DOMContentLoaded', refreshSearchSuggestions);
-document.addEventListener('akwaone:listings', refreshSearchSuggestions);
+// Stock suivi par le vendeur : rupture, « Il n'en reste que N » sous le seuil (ou 5 par défaut), sinon « En stock ».
+function listingStockInfo(p){
+  if(!p || p.type==='service' || p.stock===null || p.stock===undefined) return null;
+  if(p.stock <= 0) return { out:true, low:true, text:'Rupture de stock' };
+  const low = p.stock <= (p.lowStock ?? 5);
+  return { out:false, low, text: low ? `Il n'en reste que ${p.stock}` : `En stock : ${p.stock}` };
+}
+function starIcons(n, size='w-3.5 h-3.5'){
+  return [1,2,3,4,5].map(i=>`<i data-lucide="star" class="${size} ${i<=Math.round(n)?'fill-gold text-gold':'text-line'}"></i>`).join('');
+}
+function listingPriceHtml(p, big){
+  const pct = listingDiscountPct(p);
+  if(!pct) return `<div class="${big?'text-3xl':'text-xl'} font-bold">${fmt(p.price)}${p.type==='service' ? ' <span class="text-xs font-normal opacity-60">à partir de</span>' : ''}</div>`;
+  return `<div class="flex items-baseline gap-2 flex-wrap"><span class="text-sm opacity-70">Maintenant</span><span class="${big?'text-3xl':'text-xl'} font-bold text-coral">${fmt(p.price)}</span></div>
+    <div class="flex items-baseline gap-2 text-sm"><span class="opacity-60">Était</span><s class="opacity-60">${fmt(p.compareAt)}</s><span class="bg-coral text-white text-[11px] font-bold px-2 py-0.5 rounded-full">-${pct} %</span></div>`;
+}
+// Carte d'annonce commune (marketplace, boutique, accueil, page vendeur) : tout l'essentiel avant d'ouvrir le produit.
+// opts.addAction : code JS du bouton principal ; par défaut, ajout au panier (produit) ou fiche (service).
+function productCardHtml(p, opts = {}){
+  const e = escapeHtmlGlobal;
+  const href = `produit.html?id=${encodeURIComponent(p.id)}`;
+  const stock = listingStockInfo(p);
+  const fav = isFavorite(p.id);
+  const pct = listingDiscountPct(p);
+  const boutique = p.channel==='boutique';
+  const action = opts.addAction || (p.type==='service' ? `location.href='${href}'` : `addToCart(${jsArg(p.id)})`);
+  const badges = [
+    pct ? `<span class="bg-gold text-ink text-[11px] font-bold px-2.5 py-1 rounded-full">Rabais</span>` : '',
+    boutique ? `<span class="bg-forest/10 text-forest text-[11px] font-bold px-2.5 py-1 rounded-full">Boutique AkwaOne</span>`
+      : planBoost(p) ? `<span class="bg-sand text-ink text-[11px] font-bold px-2.5 py-1 rounded-full border border-line">Mis en avant</span>` : '',
+    p.reviews===0 && !boutique ? `<span class="bg-sand text-ink text-[11px] font-bold px-2.5 py-1 rounded-full border border-line">Nouveau</span>` : ''
+  ].filter(Boolean).join('');
+  const delivery = p.type==='service'
+    ? `<i data-lucide="calendar-check" class="w-4 h-4 text-forest shrink-0"></i><span>Réservation d'un créneau${p.city ? ` • ${e(p.city)}` : ''}</span>`
+    : `<i data-lucide="check-circle-2" class="w-4 h-4 text-forest shrink-0"></i><span>${p.shipping ? `Livraison : ${fmt(p.shipping)}` : 'Admissible à la livraison gratuite'}</span>`;
+  return `
+  <div class="product-card bg-white rounded-xl border border-line overflow-hidden card-hover flex flex-col${shopThemeClass(p)}"${shopThemeStyle(p)}>
+    <a href="${href}" class="block px-4 pt-4"><h3 class="font-semibold text-[15px] leading-snug line-clamp-2 hover:underline">${e(p.name)}</h3>
+      <div class="text-xs opacity-60 mt-1 truncate">par ${e(p.seller)}${p.city && p.type!=='service' ? ` • ${e(p.city)}` : ''}</div></a>
+    <a href="${href}" class="relative block mt-3 mx-4 rounded-lg overflow-hidden bg-sand" style="aspect-ratio:4/3">
+      <img src="${e(p.cover)}" alt="${e(p.name)}" loading="lazy" class="w-full h-full object-cover">
+      <span class="absolute top-2 left-2 bg-white/95 rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-widest">${p.type==='service'?'SERVICE':'PRODUIT'}</span>
+      ${(p.images && p.images.length) ? `<span class="absolute bottom-2 right-2 bg-ink/80 text-white rounded-full px-2 py-0.5 text-[10px] font-bold flex items-center gap-1"><i data-lucide="images" class="w-3 h-3"></i> ${p.images.length + 1}</span>` : ''}
+    </a>
+    <div class="p-4 flex flex-col gap-2 flex-1">
+      ${listingPriceHtml(p)}
+      <div class="flex items-center gap-1 text-xs">${p.reviews ? `${starIcons(p.rating)} <span class="font-semibold ml-1">${Number(p.rating).toFixed(1)}</span> <span class="opacity-60">(${p.reviews})</span>` : '<span class="opacity-60">Pas encore d\'avis</span>'}</div>
+      ${badges ? `<div class="flex flex-wrap gap-1.5">${badges}</div>` : ''}
+      <div class="flex items-start gap-1.5 text-sm">${delivery}</div>
+      ${stock || p.sku ? `<div class="flex items-center justify-between gap-2 text-sm">
+        <span class="${stock && stock.low ? 'text-coral font-semibold' : 'opacity-70'}">${stock ? stock.text : ''}</span>
+        ${p.sku ? `<span class="text-xs opacity-50 font-mono">#${e(p.sku)}</span>` : ''}</div>` : ''}
+      <div class="flex gap-2 mt-auto pt-2">
+        <button onclick="${action}" ${stock && stock.out ? 'disabled' : ''} class="flex-1 bg-ink hover:brightness-125 text-white rounded-lg py-2.5 text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
+          <i data-lucide="${p.type==='service' ? 'calendar' : 'shopping-cart'}" class="w-4 h-4"></i> ${stock && stock.out ? 'Épuisé' : p.type==='service' ? 'Réserver' : 'Ajouter'}</button>
+        <button onclick="toggleFavorite(${jsArg(p.id)})" aria-pressed="${fav}" aria-label="${fav?'Retirer des favoris':'Ajouter aux favoris'}" title="${isLoggedIn() ? (fav?'Retirer des favoris':'Ajouter aux favoris') : 'Favoris : réservés aux clients avec un compte'}" class="w-12 shrink-0 border border-line rounded-lg flex items-center justify-center hover:bg-sand"><i data-lucide="heart" class="w-5 h-5 ${fav?'fill-coral text-coral':''}"></i></button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ----- Paiement : invité ou connecté -----
+// Sans compte, la caisse passe par la page de paiement sécurisé (connexion.html?caisse=1) : « Continuer en invité » ou « Se connecter ».
+function isGuestCheckout(){
+  try{ return sessionStorage.getItem('akwaone_guest_checkout')==='1'; }catch(e){ return false; }
+}
+function setGuestCheckout(on){
+  try{ on ? sessionStorage.setItem('akwaone_guest_checkout','1') : sessionStorage.removeItem('akwaone_guest_checkout'); }catch(e){}
+}
+function canCheckout(){ return isLoggedIn() || IS_DEMO || isGuestCheckout(); }
+function goToSecureCheckout(retour){
+  window.location.href = 'connexion.html?caisse=1&retour=' + encodeURIComponent(retour || 'marketplace.html?checkout=1');
+}
+
+// ----- Photos multiples d'une annonce -----
+const LISTING_MAX_PHOTOS = 6;
+async function uploadListingImages(files){
+  const list = [...(files || [])].slice(0, LISTING_MAX_PHOTOS);
+  const urls = [];
+  for(const f of list) urls.push(await uploadListingImage(f));
+  return urls;
+}
+function previewListingImages(input){
+  const zone = input.closest('[data-photo-zone]');
+  const strip = zone && zone.parentElement.querySelector('[data-photo-strip]');
+  const label = zone.querySelector('[data-photo-label]');
+  let files = [...(input.files || [])];
+  const bad = files.map(checkListingImage).find(Boolean);
+  if(bad){ input.value=''; files = []; showToast(bad,'error'); }
+  if(files.length > LISTING_MAX_PHOTOS) showToast(`${LISTING_MAX_PHOTOS} photos maximum : les premières sont gardées.`,'info');
+  files = files.slice(0, LISTING_MAX_PHOTOS);
+  label.textContent = files.length ? `${files.length} photo${files.length>1?'s':''} sélectionnée${files.length>1?'s':''} — la première sert de couverture` : label.dataset.empty;
+  if(strip){
+    strip.querySelectorAll('img[data-url]').forEach(img=>URL.revokeObjectURL(img.dataset.url));
+    strip.innerHTML = files.map(f=>{ const u = URL.createObjectURL(f); return `<img data-url="${u}" src="${u}" alt="" class="w-14 h-14 rounded-lg object-cover border border-line">`; }).join('');
+    strip.classList.toggle('hidden', !files.length);
+  }
+}
+
+// ----- Recherche : suggestions cliquables pendant la saisie (produits, catégories, vendeurs) -----
+function searchSuggestionsFor(q){
+  const n = normalizeText(q.trim());
+  if(n.length < 2) return { products:[], cats:[], sellers:[] };
+  const all = typeof getAllListings==='function' ? getAllListings() : [];
+  const hit = (txt)=> normalizeText(txt || '').includes(n);
+  const products = all.filter(p=>hit(p.name) || hit(p.sku) || (p.tags||[]).some(hit)).sort((a,b)=> (normalizeText(a.name).startsWith(n)?0:1) - (normalizeText(b.name).startsWith(n)?0:1)).slice(0, 6);
+  const cats = (typeof CATEGORIES!=='undefined' ? CATEGORIES : []).filter(c=>hit(c.label)).slice(0, 3);
+  const sellers = [...new Map(all.filter(p=>p.channel!=='boutique' && hit(p.seller)).map(p=>[p.seller, p])).values()].slice(0, 3);
+  return { products, cats, sellers };
+}
+function renderSearchSuggestions(input){
+  let box = document.getElementById('searchSuggestBox');
+  if(!box){
+    box = document.createElement('div');
+    box.id = 'searchSuggestBox';
+    box.setAttribute('role','listbox');
+    box.className = 'hidden bg-white text-ink rounded-xl shadow-2xl border border-line overflow-hidden';
+    box.style.cssText = 'position:absolute;z-index:80;max-height:70vh;overflow-y:auto';
+    document.body.appendChild(box);
+  }
+  const { products, cats, sellers } = searchSuggestionsFor(input.value);
+  if(!products.length && !cats.length && !sellers.length){ box.classList.add('hidden'); return; }
+  const e = escapeHtmlGlobal;
+  const row = (href, inner)=>`<a href="${href}" role="option" class="suggest-item flex items-center gap-3 px-3 py-2 hover:bg-sand focus:bg-sand outline-none">${inner}</a>`;
+  box.innerHTML =
+    (products.length ? `<div class="px-3 pt-2 pb-1 text-[10px] font-bold tracking-widest opacity-50">PRODUITS ET SERVICES</div>` + products.map(p=>row(`produit.html?id=${encodeURIComponent(p.id)}`,
+      `<img src="${e(p.cover)}" alt="" class="w-10 h-10 rounded-lg object-cover shrink-0"><span class="flex-1 min-w-0"><span class="block text-sm font-semibold truncate">${e(p.name)}</span><span class="block text-xs opacity-60 truncate">${e(p.seller)}</span></span><span class="text-sm font-bold ${listingDiscountPct(p)?'text-coral':''}">${fmt(p.price)}</span>`)).join('') : '')
+    + (cats.length ? `<div class="px-3 pt-2 pb-1 text-[10px] font-bold tracking-widest opacity-50 border-t border-line">CATÉGORIES</div>` + cats.map(c=>row(`marketplace.html?categorie=${c.id}`,
+      `<span class="w-10 h-10 rounded-lg bg-sand flex items-center justify-center shrink-0"><i data-lucide="${c.icon}" class="w-4 h-4"></i></span><span class="text-sm font-semibold">${e(c.label)}</span>`)).join('') : '')
+    + (sellers.length ? `<div class="px-3 pt-2 pb-1 text-[10px] font-bold tracking-widest opacity-50 border-t border-line">BOUTIQUES</div>` + sellers.map(p=>row(`vendeur.html?id=${encodeURIComponent(p.sellerId || p.seller)}`,
+      `<span class="w-10 h-10 rounded-lg bg-sand flex items-center justify-center shrink-0"><i data-lucide="store" class="w-4 h-4"></i></span><span class="text-sm font-semibold">${e(p.seller)}</span>`)).join('') : '')
+    + `<button type="button" data-all class="w-full text-left px-3 py-2.5 text-sm text-forest font-semibold border-t border-line hover:bg-sand">Voir tous les résultats pour « ${e(input.value.trim())} »</button>`;
+  box.querySelector('[data-all]').onclick = ()=>{ box.classList.add('hidden'); if(typeof goToMarketplaceGlobal==='function') goToMarketplaceGlobal(); };
+  const r = input.closest('div').getBoundingClientRect();
+  box.style.left = (r.left + window.scrollX) + 'px';
+  box.style.top = (r.bottom + window.scrollY + 4) + 'px';
+  box.style.width = Math.max(r.width, 280) + 'px';
+  box.classList.remove('hidden');
+  if(typeof lucide!=='undefined') lucide.createIcons({ root: box });
+}
+function setupSearchSuggestions(){
+  const input = document.getElementById('heroSearch');
+  if(!input || input.dataset.suggest) return;
+  input.dataset.suggest = '1';
+  input.setAttribute('autocomplete','off');
+  input.removeAttribute('list');
+  input.addEventListener('input', ()=>renderSearchSuggestions(input));
+  input.addEventListener('focus', ()=>renderSearchSuggestions(input));
+  input.addEventListener('keydown', (ev)=>{
+    const box = document.getElementById('searchSuggestBox');
+    if(ev.key==='Escape' && box) box.classList.add('hidden');
+    if(ev.key==='ArrowDown' && box && !box.classList.contains('hidden')){ ev.preventDefault(); const first = box.querySelector('.suggest-item'); if(first) first.focus(); }
+  });
+  document.addEventListener('keydown', (ev)=>{
+    const box = document.getElementById('searchSuggestBox');
+    if(!box || box.classList.contains('hidden') || !box.contains(document.activeElement)) return;
+    const items = [...box.querySelectorAll('.suggest-item')], i = items.indexOf(document.activeElement);
+    if(ev.key==='ArrowDown'){ ev.preventDefault(); (items[i+1] || items[i]).focus(); }
+    if(ev.key==='ArrowUp'){ ev.preventDefault(); i>0 ? items[i-1].focus() : input.focus(); }
+    if(ev.key==='Escape'){ box.classList.add('hidden'); input.focus(); }
+  });
+  document.addEventListener('click', (ev)=>{
+    const box = document.getElementById('searchSuggestBox');
+    if(box && ev.target!==input && !box.contains(ev.target)) box.classList.add('hidden');
+  });
+  window.addEventListener('resize', ()=>{ const box = document.getElementById('searchSuggestBox'); if(box) box.classList.add('hidden'); });
+}
+document.addEventListener('DOMContentLoaded', setupSearchSuggestions);
+document.addEventListener('akwaone:listings', ()=>{ const i = document.getElementById('heroSearch'); if(i && document.activeElement===i) renderSearchSuggestions(i); });

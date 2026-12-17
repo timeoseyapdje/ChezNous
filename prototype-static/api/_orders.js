@@ -44,8 +44,19 @@ async function describeDemoSession(session) {
 async function recordPaidSession(session) {
   // no_payment_required : commande entièrement couverte par un code promo.
   if (session.payment_status !== 'paid' && session.payment_status !== 'no_payment_required') return [];
-  const buyerId = session.metadata && session.metadata.buyer_id;
-  if (!buyerId) throw Object.assign(new Error('Session sans acheteur'), { status: 400 });
+  const buyerId = (session.metadata && session.metadata.buyer_id) || null;
+  // Paiement en tant qu'invité : pas de compte, on garde le courriel, le nom et l'adresse saisis sur la page Stripe.
+  const guest = !buyerId && session.metadata && session.metadata.guest === '1';
+  if (!buyerId && !guest) throw Object.assign(new Error('Session sans acheteur'), { status: 400 });
+  const contact = session.customer_details || {};
+  const guestEmail = guest ? String(contact.email || '').slice(0, 254) : null;
+  if (guest && !guestEmail) throw Object.assign(new Error('Session invité sans courriel'), { status: 400 });
+  const ship = (session.shipping_details && session.shipping_details.address) || (session.collected_information && session.collected_information.shipping_details && session.collected_information.shipping_details.address) || null;
+  const guestDetails = guest ? [
+    contact.name ? `Client invité : ${contact.name}` : 'Client invité',
+    contact.phone ? `Tél. ${contact.phone}` : '',
+    ship ? `Livraison : ${[ship.line1, ship.line2, ship.city, ship.state, ship.postal_code].filter(Boolean).join(', ')}` : '',
+  ].filter(Boolean).join(' • ') : '';
 
   const mode = session.metadata.mode === 'booking' ? 'booking' : 'cart';
   // paid : une annonce retirée après le paiement reste lisible, et le prix payé fait foi.
@@ -84,13 +95,14 @@ async function recordPaidSession(session) {
   const rows = groups.map(({ seller, sellerId, items, subtotal, shipping, discount }) => {
     return {
       buyer_id: buyerId,
+      ...(guest ? { guest_email: guestEmail, guest_name: contact.name ? String(contact.name).slice(0, 120) : null } : {}),
       seller_id: sellerId,
       seller_name: seller,
       items,
       slot: session.metadata.slot || null,
       slot_at: slotTime ? new Date(slotTime).toISOString() : null,
       channel: sellerId && official.has(sellerId) ? 'boutique' : 'marketplace',
-      details: session.metadata.details || null,
+      details: [session.metadata.details, guestDetails].filter(Boolean).join(' — ').slice(0, 1000) || null,
       subtotal_cad: subtotal,
       fees_cad: fees,
       shipping_cad: shipping,
@@ -115,10 +127,18 @@ async function recordPaidSession(session) {
     created = await insert(rows);
   } catch (err) {
     // Migration 0014 pas encore exécutée : la commande est enregistrée quand même, sans les nouvelles colonnes.
-    if (!/slot_at|channel|shipping_cad|discount_cad|column/i.test(err.message)) throw err;
+    // Un invité exige la migration 0017 (acheteur facultatif) : sans elle, l'erreur remonte et Stripe réessaiera.
+    if (guest || !/slot_at|channel|shipping_cad|discount_cad|column/i.test(err.message)) throw err;
     console.error('orders: migration 0014/0016 manquante —', err.message);
     try { created = await insert(rows.map(({ shipping_cad, discount_cad, ...r }) => r)); }
     catch (e2) { created = await insert(rows.map(({ slot_at, channel, shipping_cad, discount_cad, ...r }) => r)); }
+  }
+  // Stock : retiré une seule fois, pour les commandes créées maintenant (le webhook et la page de retour ne le doublent pas).
+  const createdSellers = new Set((created || []).map(o => o.seller_name));
+  for (const { listing, quantity } of lines) {
+    if (!createdSellers.has(listing.seller) || !/^[0-9a-f-]{36}$/i.test(String(listing.id))) continue;
+    await supabaseRest('POST', 'rpc/decrement_listing_stock', { p_listing: listing.id, p_qty: quantity })
+      .catch(e => console.error('stock:', e.message));   // migration 0017 absente : sans effet
   }
   for (const o of created || []) await email.orderConfirmed(o).catch(e => console.error('email commande:', e.message));
   return supabaseRest('GET', `orders?stripe_session_id=eq.${encodeURIComponent(session.id)}&order=order_number.asc`);

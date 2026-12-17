@@ -157,7 +157,7 @@ async function boutiqueDeliver(user, body) {
   const official = await supabaseRest('GET', `official_shops?seller_id=eq.${user.id}&select=seller_id`);
   const isAdmin = p && p.role === 'admin';
   if (!isAdmin && !(official && official.length)) throw fail('Réservé à l\'administration AkwaOne.', 403);
-  const [order] = await supabaseRest('GET', `orders?order_number=eq.${number}&select=order_number,buyer_id,seller_id,seller_name,items,slot,amount_cad,payment_method,channel,status,escrow_status`);
+  const [order] = await supabaseRest('GET', `orders?order_number=eq.${number}&select=guest_email,order_number,buyer_id,seller_id,seller_name,items,slot,amount_cad,payment_method,channel,status,escrow_status`).catch(() => supabaseRest('GET', `orders?order_number=eq.${number}&select=order_number,buyer_id,seller_id,seller_name,items,slot,amount_cad,payment_method,channel,status,escrow_status`));
   if (!order) throw fail('Commande introuvable', 404);
   if (!isAdmin && order.seller_id !== user.id) throw fail('Commande introuvable', 404);
   if (order.channel !== 'boutique') throw fail('Cette commande n\'est pas une commande de la Boutique AkwaOne.', 409);
@@ -181,7 +181,7 @@ async function setTracking(user, body) {
   if (tracking.length < 4) throw fail('Numéro de suivi invalide.');
   const [p] = await supabaseRest('GET', `profiles?id=eq.${user.id}&select=role`);
   const filter = p && p.role === 'admin' ? '' : `&seller_id=eq.${user.id}`;
-  const [order] = await supabaseRest('GET', `orders?order_number=eq.${number}${filter}&select=order_number,buyer_id,seller_id,seller_name,items,slot,amount_cad,payment_method,status`);
+  const [order] = await supabaseRest('GET', `orders?order_number=eq.${number}${filter}&select=guest_email,order_number,buyer_id,seller_id,seller_name,items,slot,amount_cad,payment_method,status`).catch(() => supabaseRest('GET', `orders?order_number=eq.${number}${filter}&select=order_number,buyer_id,seller_id,seller_name,items,slot,amount_cad,payment_method,status`));
   if (!order) throw fail('Commande introuvable', 404);
   if (order.status !== 'confirmee') throw fail('Le suivi ne peut être ajouté que sur une commande en cours.', 409);
   await supabaseRest('PATCH', `orders?order_number=eq.${number}`, {
@@ -398,7 +398,7 @@ async function resolveDispute(admin, body) {
   if (!UUID.test(id) || !decision) throw fail('Demande invalide');
   const [d] = await supabaseRest('GET', `disputes?id=eq.${id}&status=eq.open&select=id,order_number`);
   if (!d) throw fail('Litige déjà tranché ou introuvable.', 404);
-  const [order] = await supabaseRest('GET', `orders?order_number=eq.${d.order_number}&select=order_number,buyer_id,seller_id,seller_name,items,slot,payment_method,amount_cad,status,escrow_status,stripe_payment_intent_id`);
+  const [order] = await supabaseRest('GET', `orders?order_number=eq.${d.order_number}&select=guest_email,order_number,buyer_id,seller_id,seller_name,items,slot,payment_method,amount_cad,status,escrow_status,stripe_payment_intent_id`).catch(() => supabaseRest('GET', `orders?order_number=eq.${d.order_number}&select=order_number,buyer_id,seller_id,seller_name,items,slot,payment_method,amount_cad,status,escrow_status,stripe_payment_intent_id`));
   if (!order || order.escrow_status !== 'litige') throw fail('La commande n\'est plus en litige.', 409);
 
   if (decision === 'buyer') {

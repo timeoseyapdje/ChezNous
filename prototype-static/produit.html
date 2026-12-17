@@ -11,14 +11,14 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/logos/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/logos/apple-touch-icon.png">
 <meta name="theme-color" content="#131A17">
-<meta name="description" content="Produit ou service de la diaspora africaine sur AkwaOne : prix, vendeur, avis vérifiés, paiement sécurisé et livraison partout au Canada.">
-<link rel="stylesheet" href="assets/tailwind.css?v=20261125a">
+<meta name="description" content="Produit ou service sur AkwaOne : prix, vendeur, avis vérifiés, paiement sécurisé et livraison au Nouveau-Brunswick.">
+<link rel="stylesheet" href="assets/tailwind.css?v=20261217a">
 <script src="assets/lucide.min.js"></script>
-<script src="assets/i18n-en.js?v=20261125a"></script>
-<script src="assets/catalog.js?v=20261125a"></script>
-<script src="assets/shared.js?v=20261125a"></script>
+<script src="assets/i18n-en.js?v=20261217a"></script>
+<script src="assets/catalog.js?v=20261217a"></script>
+<script src="assets/shared.js?v=20261217a"></script>
 <script src="assets/vendor/supabase-2.45.4.js"></script>
-<script src="assets/auth.js?v=20261125a"></script>
+<script src="assets/auth.js?v=20261217a"></script>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 *{scroll-behavior:smooth}
@@ -36,8 +36,11 @@ body{background:#FFFFFF;color:#131A17}
 <div id="siteHeaderMount"></div>
 
 
-<main class="max-w-[1100px] mx-auto px-4 md:px-6 py-8">
+<main class="max-w-[1200px] mx-auto px-4 md:px-6 py-6">
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+  <button type="button" onclick="goBack()" class="inline-flex items-center gap-1.5 text-sm font-semibold text-forest hover:underline"><i data-lucide="chevron-left" class="w-4 h-4"></i> Retour</button>
   <nav aria-label="Fil d'Ariane" class="text-xs opacity-60 flex flex-wrap items-center gap-1"><a href="index.html" class="hover:underline">Accueil</a> › <a id="crumbSection" href="marketplace.html" class="hover:underline">Marketplace</a> › <span id="crumbName">Produit</span></nav>
+  </div>
   <div id="productBox" class="mt-4"><div class="text-sm opacity-60">Chargement…</div></div>
   <section id="reviewsSection" class="mt-10 hidden">
     <h2 class="font-display font-bold text-xl flex items-center gap-2"><i data-lucide="star" class="w-5 h-5"></i> Avis vérifiés</h2>
@@ -54,7 +57,7 @@ body{background:#FFFFFF;color:#131A17}
     <div class="grid md:grid-cols-3 gap-8 text-sm">
       <div>
         <div class="flex items-center gap-2 font-display font-bold text-lg"><img src="assets/logos/akwaone-icone.svg" alt="" width="32" height="32" class="w-8 h-8 rounded-lg"> AkwaOne</div>
-        <p class="opacity-60 mt-3 leading-relaxed">Boutique en ligne et marketplace de la diaspora africaine, active partout au Canada.</p>
+        <p class="opacity-60 mt-3 leading-relaxed">Many cultures, one market. Boutique en ligne et marketplace à Bathurst, Moncton, Shippagan et Tracadie (Nouveau-Brunswick).</p>
       </div>
       <div>
         <div class="font-semibold">Explorer</div>
@@ -83,7 +86,7 @@ body{background:#FFFFFF;color:#131A17}
         </ul>
       </div>
     </div>
-    <div class="mt-8 pt-6 border-t border-line text-xs opacity-50">© 2026 AJ Cleaning. Tous droits réservés.</div>
+    <div class="mt-8 pt-6 border-t border-line text-xs opacity-50">© 2026 AkwaOne. Tous droits réservés.</div>
   </div>
 </footer>
 
@@ -115,7 +118,7 @@ function findProduct(){ return getAllListings().find(p=>String(p.id)===String(pr
 
 function setMeta(p){
   const desc = (p.desc || `${p.name} par ${p.seller}`).slice(0, 155);
-  document.title = `${p.name} — ${p.seller} | AkwaOne`;
+  document.title = `${p.name} — ${p.seller} | AkwaOne, Nouveau-Brunswick`;
   const setTag = (sel, attr, val, create)=>{ let el = document.querySelector(sel); if(!el && create){ el = create(); document.head.appendChild(el); } if(el) el.setAttribute(attr, val); };
   setTag('meta[name="description"]', 'content', desc);
   const url = `https://www.akwaone.ca/produit.html?id=${encodeURIComponent(p.id)}`;
@@ -125,7 +128,10 @@ function setMeta(p){
     '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: p.desc || undefined,
     image: p.cover && !p.cover.startsWith('assets/') ? [p.cover] : [`https://www.akwaone.ca/${p.cover || 'assets/logos/akwaone-og.png'}`],
     brand: { '@type': 'Brand', name: p.channel==='boutique' ? 'AkwaOne' : p.seller },
-    offers: { '@type': 'Offer', url, priceCurrency: 'CAD', price: Number(p.price).toFixed(2), availability: 'https://schema.org/InStock',
+    ...(p.sku ? { sku: p.sku } : {}),
+    offers: { '@type': 'Offer', url, priceCurrency: 'CAD', price: Number(p.price).toFixed(2),
+      availability: listingStockInfo(p) && listingStockInfo(p).out ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+      itemCondition: 'https://schema.org/NewCondition',
       seller: { '@type': 'Organization', name: p.channel==='boutique' ? 'AkwaOne' : p.seller } },
     ...(p.reviews ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: p.rating, reviewCount: p.reviews } } : {})
   };
@@ -147,31 +153,75 @@ function render(){
   document.getElementById('crumbSection').href = boutique ? 'boutique.html' : 'marketplace.html';
   document.getElementById('crumbName').textContent = p.name;
   const fav = isFavorite(p.id);
-  const buyHref = boutique ? 'boutique.html' : `marketplace.html?produit=${encodeURIComponent(p.id)}`;
+  const photos = [p.cover, ...(p.images || [])].filter(Boolean);
+  if(activePhoto >= photos.length) activePhoto = 0;
+  const stock = listingStockInfo(p);
+  const pct = listingDiscountPct(p);
+  const maxQty = stock ? Math.max(0, p.stock) : 20;
+  if(qty > Math.max(1, maxQty)) qty = Math.max(1, maxQty);
+  const actionBtn = p.type==='service'
+    ? `<a href="marketplace.html?produit=${encodeURIComponent(p.id)}&reserver=1" class="flex-1 text-center bg-forest text-white rounded-lg py-3 font-bold hover:brightness-110 flex items-center justify-center gap-2"><i data-lucide="calendar" class="w-5 h-5"></i> Réserver un créneau</a>`
+    : `<button onclick="addFromProduct()" ${stock && stock.out ? 'disabled' : ''} class="flex-1 bg-ink text-white rounded-lg py-3 font-bold hover:brightness-125 flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"><i data-lucide="shopping-cart" class="w-5 h-5"></i> ${stock && stock.out ? 'Épuisé' : 'Ajouter au panier'}</button>`;
   box.innerHTML = `
-    <div class="grid md:grid-cols-2 gap-8">
-      <img src="${esc(p.cover)}" alt="${esc(p.name)}" class="w-full rounded-2xl object-cover border border-line" style="aspect-ratio:4/3">
-      <div>
+    <div class="grid md:grid-cols-[1.1fr_1fr] gap-8 items-start">
+      <div class="md:sticky md:top-4">
+        <div class="relative rounded-2xl overflow-hidden border border-line bg-sand" style="aspect-ratio:4/3">
+          <img id="mainPhoto" src="${esc(photos[activePhoto] || p.cover)}" alt="${esc(p.name)}" class="w-full h-full object-cover">
+          ${pct ? `<span class="absolute top-3 left-3 bg-coral text-white text-xs font-bold px-3 py-1 rounded-full">-${pct} %</span>` : ''}
+          ${photos.length > 1 ? `
+            <button onclick="showPhoto(${activePhoto-1})" aria-label="Photo précédente" class="absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center shadow"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+            <button onclick="showPhoto(${activePhoto+1})" aria-label="Photo suivante" class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center shadow"><i data-lucide="chevron-right" class="w-5 h-5"></i></button>
+            <span class="absolute bottom-2 right-2 bg-ink/80 text-white rounded-full px-2 py-0.5 text-[11px] font-bold">${activePhoto+1} / ${photos.length}</span>` : ''}
+        </div>
+        ${photos.length > 1 ? `<div class="flex gap-2 mt-3 overflow-x-auto no-scrollbar">${photos.map((u,k)=>`
+          <button onclick="showPhoto(${k})" aria-label="Photo ${k+1}" class="shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 ${k===activePhoto?'border-forest':'border-line'}"><img src="${esc(u)}" alt="" class="w-full h-full object-cover"></button>`).join('')}</div>` : ''}
+      </div>
+      <div class="bg-white md:border md:border-line md:rounded-2xl md:p-6">
         <div class="flex flex-wrap gap-2 text-[11px] font-bold tracking-widest">
           <span class="bg-sand px-3 py-1 rounded-full">${p.type==='service' ? 'SERVICE' : 'PRODUIT'}</span>
           ${boutique ? '<span class="bg-forest text-white px-3 py-1 rounded-full">BOUTIQUE AKWAONE</span>' : ''}
-          ${planBoost(p) ? '<span class="bg-gold px-3 py-1 rounded-full">MIS EN AVANT</span>' : ''}
+          ${pct ? '<span class="bg-gold text-ink px-3 py-1 rounded-full">RABAIS</span>' : ''}
+          ${planBoost(p) && !boutique ? '<span class="bg-sand px-3 py-1 rounded-full border border-line">MIS EN AVANT</span>' : ''}
         </div>
-        <h1 class="font-display font-bold text-3xl mt-3 leading-tight">${esc(p.name)}</h1>
-        <div class="text-sm mt-2">par <a href="vendeur.html?id=${encodeURIComponent(p.sellerId || p.seller)}" class="font-semibold text-forest hover:underline">${esc(p.seller)}</a>${p.city ? ` • ${esc(p.city)}` : ''}</div>
-        <div class="flex items-center gap-2 mt-2 text-sm">${p.reviews ? `${stars(p.rating)} <b>${p.rating}</b> <span class="opacity-60">(${p.reviews} avis vérifiés)</span>` : '<span class="opacity-60">Nouveau • pas encore d\'avis</span>'}</div>
-        <div class="text-3xl font-bold mt-4">${fmt(p.price)}</div>
-        ${p.type!=='service' ? `<div class="text-sm opacity-70 mt-1">${p.shipping ? `Livraison : ${fmt(p.shipping)}` : 'Livraison offerte'} • 3 à 5 jours ouvrables au Canada</div>` : '<div class="text-sm opacity-70 mt-1">Réservation d\'un créneau • annulation gratuite jusqu\'à 24 h avant</div>'}
-        ${p.desc ? `<p class="text-[15px] opacity-80 mt-5 leading-relaxed" style="white-space:pre-wrap">${esc(p.desc)}</p>` : ''}
-        <div class="flex flex-wrap gap-2 mt-6">
-          <a href="${buyHref}" class="flex-1 min-w-[200px] text-center bg-forest text-white rounded-full py-3 font-bold hover:brightness-110">${boutique ? 'Commander dans la boutique' : p.type==='service' ? 'Réserver un créneau' : 'Ajouter au panier'}</a>
-          <button id="favBtn" onclick="toggleFav()" aria-pressed="${fav}" aria-label="${fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}" class="w-12 h-12 rounded-full border border-line flex items-center justify-center hover:bg-sand"><i data-lucide="heart" class="w-5 h-5 ${fav ? 'fill-coral text-coral' : ''}"></i></button>
-          <button onclick="shareProduct()" aria-label="Partager" class="w-12 h-12 rounded-full border border-line flex items-center justify-center hover:bg-sand"><i data-lucide="share-2" class="w-5 h-5"></i></button>
-        </div>
-        <ul class="text-xs opacity-70 mt-5 space-y-1.5">
-          <li class="flex items-center gap-2"><i data-lucide="lock" class="w-3.5 h-3.5"></i> Paiement sécurisé par Stripe${boutique ? '' : ', conservé jusqu\'à la réception'}</li>
-          <li class="flex items-center gap-2"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i> <a href="messagerie.html?avec=${encodeURIComponent(p.sellerId || p.seller)}" class="hover:underline">Poser une question au vendeur</a></li>
+        <h1 class="font-display font-bold text-2xl md:text-3xl mt-3 leading-tight">${esc(p.name)}</h1>
+        <div class="text-sm mt-2">par <a href="vendeur.html?id=${encodeURIComponent(p.sellerId || p.seller)}" class="font-semibold text-forest hover:underline">${esc(p.seller)}</a>${p.city ? ` • ${esc(p.city)}, NB` : ''}</div>
+        <div class="flex items-center gap-1 mt-2 text-sm">${p.reviews ? `${stars(p.rating)} <b class="ml-1">${Number(p.rating).toFixed(1)}</b> <a href="#reviewsSection" class="opacity-60 hover:underline">(${p.reviews} avis vérifiés)</a>` : '<span class="opacity-60">Nouveau • pas encore d\'avis</span>'}</div>
+        <div class="mt-4 pt-4 border-t border-line">${listingPriceHtml(p, true)}</div>
+        <ul class="mt-4 space-y-2 text-sm">
+          ${p.type!=='service'
+            ? `<li class="flex items-start gap-2"><i data-lucide="check-circle-2" class="w-5 h-5 text-forest shrink-0"></i><span>${p.shipping ? `Livraison : <b>${fmt(p.shipping)}</b>` : '<b>Admissible à la livraison gratuite</b>'} • 3 à 5 jours ouvrables</span></li>`
+            : `<li class="flex items-start gap-2"><i data-lucide="calendar-check" class="w-5 h-5 text-forest shrink-0"></i><span>Réservation d'un créneau • annulation gratuite jusqu'à 24 h avant</span></li>`}
+          ${stock ? `<li class="flex items-start gap-2"><i data-lucide="${stock.out ? 'x-circle' : 'package'}" class="w-5 h-5 ${stock.low ? 'text-coral' : 'text-forest'} shrink-0"></i><span class="${stock.low ? 'text-coral font-semibold' : ''}">${stock.text}</span></li>` : ''}
+          ${p.sku ? `<li class="flex items-start gap-2"><i data-lucide="barcode" class="w-5 h-5 opacity-60 shrink-0"></i><span>Code produit : <span class="font-mono">#${esc(p.sku)}</span></span></li>` : ''}
+          <li class="flex items-start gap-2"><i data-lucide="lock" class="w-5 h-5 opacity-60 shrink-0"></i><span>Paiement sécurisé par Stripe${boutique ? '' : ', conservé jusqu\'à la réception'} • paiement possible sans compte</span></li>
         </ul>
+        ${p.type!=='service' && !(stock && stock.out) ? `
+        <div class="flex items-center gap-3 mt-5">
+          <span class="text-sm font-semibold">Quantité</span>
+          <div class="flex items-center border border-line rounded-lg">
+            <button onclick="setQty(-1)" aria-label="Diminuer" class="w-10 h-10 flex items-center justify-center text-lg">−</button>
+            <span id="qtyValue" class="w-10 text-center font-semibold">${qty}</span>
+            <button onclick="setQty(1)" aria-label="Augmenter" class="w-10 h-10 flex items-center justify-center text-lg">+</button>
+          </div>
+        </div>` : ''}
+        <div class="flex gap-2 mt-5">
+          ${actionBtn}
+          <button id="favBtn" onclick="toggleFav()" aria-pressed="${fav}" aria-label="${fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}" title="${isLoggedIn() ? '' : 'Favoris : réservés aux clients avec un compte'}" class="w-12 h-12 rounded-lg border border-line flex items-center justify-center hover:bg-sand"><i data-lucide="heart" class="w-5 h-5 ${fav ? 'fill-coral text-coral' : ''}"></i></button>
+          <button onclick="shareProduct()" aria-label="Partager" class="w-12 h-12 rounded-lg border border-line flex items-center justify-center hover:bg-sand"><i data-lucide="share-2" class="w-5 h-5"></i></button>
+        </div>
+        <a href="messagerie.html?avec=${encodeURIComponent(p.sellerId || p.seller)}" class="mt-3 w-full border border-line rounded-lg py-2.5 text-sm font-semibold flex items-center justify-center gap-2 hover:bg-sand"><i data-lucide="message-circle" class="w-4 h-4"></i> Poser une question au vendeur</a>
+        ${p.desc ? `<div class="mt-6 pt-5 border-t border-line"><h2 class="font-semibold">Description</h2><p class="text-[15px] opacity-80 mt-2 leading-relaxed" style="white-space:pre-wrap">${esc(p.desc)}</p></div>` : ''}
+        <div class="mt-6 pt-5 border-t border-line">
+          <h2 class="font-semibold">Détails</h2>
+          <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm mt-2">
+            <dt class="opacity-60">Catégorie</dt><dd>${esc((CATEGORIES.find(c=>c.id===p.cat) || {}).label || '—')}</dd>
+            <dt class="opacity-60">Vendu par</dt><dd>${esc(p.seller)}</dd>
+            ${p.city ? `<dt class="opacity-60">Ville</dt><dd>${esc(p.city)}, Nouveau-Brunswick</dd>` : ''}
+            ${p.sku ? `<dt class="opacity-60">Code produit</dt><dd class="font-mono">#${esc(p.sku)}</dd>` : ''}
+            ${stock ? `<dt class="opacity-60">Disponibilité</dt><dd>${stock.out ? 'Rupture de stock' : `${p.stock} en stock`}</dd>` : ''}
+          </dl>
+          ${!IS_DEMO && typeof p.id==='string' ? `<button onclick="reportContent('listing', '${esc(p.id)}')" class="mt-4 text-[11px] opacity-60 hover:opacity-100 underline flex items-center gap-1"><i data-lucide="flag" class="w-3 h-3"></i> Signaler cette annonce</button>` : ''}
+        </div>
       </div>
     </div>`;
   rememberViewed(p.id);
@@ -184,7 +234,31 @@ function render(){
     </a>`).join('');
   lucide.createIcons();
 }
-function toggleFav(){ toggleFavorite(findProduct().id); render(); }
+function toggleFav(){ if(toggleFavorite(findProduct().id) !== false) render(); }
+let activePhoto = 0, qty = 1;
+function showPhoto(k){
+  const p = findProduct(); const n = [p.cover, ...(p.images || [])].filter(Boolean).length;
+  activePhoto = (k + n) % n; render();
+}
+function setQty(d){
+  const p = findProduct(), st = listingStockInfo(p);
+  const max = st ? p.stock : 20;
+  qty = Math.min(max, Math.max(1, qty + d));
+  const el = document.getElementById('qtyValue'); if(el) el.textContent = qty;
+  if(d>0 && st && qty===max) showToast(`Il ne reste que ${p.stock} exemplaire${p.stock>1?'s':''}.`, 'info');
+}
+function addFromProduct(){
+  const p = findProduct();
+  if(p.channel==='boutique' || p.type!=='service'){
+    if(cartAdd(p.id, qty)) showToast(`Ajouté au panier. <a href="marketplace.html?checkout=1" class="underline font-semibold">Passer à la caisse</a>`);
+  }
+}
+// Retour à la sélection précédente (recherche, catégorie, boutique) ; sinon, la marketplace.
+function goBack(){
+  const ref = document.referrer;
+  if(ref && new URL(ref).origin === location.origin && history.length > 1) history.back();
+  else location.href = (findProduct() || {}).channel==='boutique' ? 'boutique.html' : 'marketplace.html';
+}
 async function shareProduct(){
   const p = findProduct(); const url = location.href;
   try{ if(navigator.share){ await navigator.share({ title: p.name, url }); return; } await navigator.clipboard.writeText(url); showToast('Lien copié.'); }catch(e){}

@@ -44,11 +44,14 @@ async function fetchDbListings(ids, includeInactive) {
   if (IS_DEMO || ids.length === 0) return [];
   const { supabaseRest } = require('./_supabase');
   const base = `listings?id=in.(${ids.join(',')})&select=id,seller_id,seller_name,type,category,name,price_cad,active`;
-  // shipping_cad : frais de livraison du vendeur (migration 0016) ; sans la colonne, livraison offerte.
-  const rows = await supabaseRest('GET', base + ',shipping_cad').catch(() => supabaseRest('GET', base));
+  // shipping_cad : frais de livraison du vendeur (migration 0016) ; stock : quantité restante (migration 0017).
+  const rows = await supabaseRest('GET', base + ',shipping_cad,stock')
+    .catch(() => supabaseRest('GET', base + ',shipping_cad'))
+    .catch(() => supabaseRest('GET', base));
   return rows.filter(r => includeInactive || r.active).map(r => ({
     id: r.id, sellerId: r.seller_id, seller: r.seller_name, type: r.type, cat: r.category, name: r.name, price: Number(r.price_cad),
     shipping: Number(r.shipping_cad) || 0,
+    stock: r.stock === null || r.stock === undefined ? null : Number(r.stock),
   }));
 }
 
@@ -78,6 +81,14 @@ async function priceOrder(mode, rawItems, { paid = false } = {}) {
     const unitPrice = paid && Number(raw.p) > 0 ? Number(raw.p) : listing.price;
     return { listing, quantity, unitPrice };
   });
+  // Stock suivi par le vendeur : on refuse une quantité supérieure à ce qui reste (pas après paiement : déjà encaissé).
+  if (!paid) {
+    for (const { listing, quantity } of lines) {
+      if (listing.stock === null || listing.stock === undefined) continue;
+      if (listing.stock <= 0) throw Object.assign(new Error(`« ${listing.name} » est en rupture de stock.`), { status: 400 });
+      if (quantity > listing.stock) throw Object.assign(new Error(`Il ne reste que ${listing.stock} exemplaire${listing.stock > 1 ? 's' : ''} de « ${listing.name} ».`), { status: 400 });
+    }
+  }
   if (mode === 'booking' && (lines.length !== 1 || lines[0].listing.type !== 'service')) {
     throw Object.assign(new Error('Réservation invalide'), { status: 400 });
   }

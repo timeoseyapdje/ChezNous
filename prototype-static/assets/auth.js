@@ -104,12 +104,15 @@ const authReady = (async ()=>{
 
 // Annonces actives de la marketplace (lecture publique, protégée par RLS).
 const LISTING_COLUMNS = 'id, seller_id, seller_name, type, category, name, description, price_cad, cover_url, city, active, created_at';
+// Révisions Rev00 (migration 0017) : prix barré, stock, seuil d'alerte, code produit, photos supplémentaires, brouillon.
+const LISTING_REV00_COLUMNS = 'compare_at_cad, stock, low_stock_threshold, sku, images, draft';
 // La colonne channel (boutique ou marketplace) vient de la migration 0007 : tant qu'elle n'existe pas, on relit sans elle.
 async function loadRemoteListings(){
   if(!sb) return;
   try{
     const q = (cols)=> sb.from('listings').select(cols).eq('active', true).order('created_at', { ascending:false }).limit(500);
-    let res = await q(LISTING_COLUMNS + ', channel, shipping_cad');
+    let res = await q(LISTING_COLUMNS + ', channel, shipping_cad, ' + LISTING_REV00_COLUMNS);
+    if(res.error) res = await q(LISTING_COLUMNS + ', channel, shipping_cad');   // migration 0017 pas encore exécutée
     if(res.error) res = await q(LISTING_COLUMNS + ', channel');   // migration 0016 pas encore exécutée
     if(res.error) res = await q(LISTING_COLUMNS);
     if(!res.error && res.data){
