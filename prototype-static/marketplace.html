@@ -26,13 +26,13 @@
 <meta name="twitter:title" content="Marketplace — AkwaOne">
 <meta name="twitter:description" content="Achetez auprès des vendeurs indépendants de toutes les cultures au Nouveau-Brunswick : épicerie, mode et tissus, beauté et cheveux afro, artisanat, traiteurs et services.">
 <meta name="twitter:image" content="https://www.akwaone.ca/assets/logos/akwaone-og.png">
-<link rel="stylesheet" href="assets/tailwind.css?v=20261217a">
+<link rel="stylesheet" href="assets/tailwind.css?v=20261217b">
 <script src="assets/lucide.min.js"></script>
-<script src="assets/i18n-en.js?v=20261217a"></script>
-<script src="assets/catalog.js?v=20261217a"></script>
-<script src="assets/shared.js?v=20261217a"></script>
+<script src="assets/i18n-en.js?v=20261217b"></script>
+<script src="assets/catalog.js?v=20261217b"></script>
+<script src="assets/shared.js?v=20261217b"></script>
 <script src="assets/vendor/supabase-2.45.4.js"></script>
-<script src="assets/auth.js?v=20261217a"></script>
+<script src="assets/auth.js?v=20261217b"></script>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 *{scroll-behavior:smooth}
@@ -125,11 +125,11 @@ body{background:#FFFFFF;color:#131A17}
   <div class="bg-white rounded-2xl border border-line p-4 md:p-5 mt-6">
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
       <div class="flex flex-wrap items-center gap-2">
-        <div id="marketTabs" class="flex bg-sand rounded-full p-1 shrink-0">
-          <button onclick="setMarketTab('all')" id="tabAll" class="marketTab px-5 py-2 rounded-full text-sm font-semibold bg-ink text-white">Tout</button>
-          <button onclick="setMarketTab('produit')" id="tabProduit" class="marketTab px-5 py-2 rounded-full text-sm font-semibold">Produits</button>
-          <button onclick="setMarketTab('service')" id="tabService" class="marketTab px-5 py-2 rounded-full text-sm font-semibold">Services</button>
-          <button onclick="setMarketTab('favoris')" id="tabFavoris" class="marketTab px-4 py-2 rounded-full text-sm font-semibold flex items-center gap-1" aria-label="Mes favoris"><i data-lucide="heart" class="w-3.5 h-3.5"></i> Favoris</button>
+        <div id="marketTabs" class="flex bg-sand rounded-full p-1 max-w-full overflow-x-auto no-scrollbar">
+          <button onclick="setMarketTab('all')" id="tabAll" class="marketTab shrink-0 px-3 sm:px-5 py-2 rounded-full text-sm font-semibold bg-ink text-white">Tout</button>
+          <button onclick="setMarketTab('produit')" id="tabProduit" class="marketTab shrink-0 px-3 sm:px-5 py-2 rounded-full text-sm font-semibold">Produits</button>
+          <button onclick="setMarketTab('service')" id="tabService" class="marketTab shrink-0 px-3 sm:px-5 py-2 rounded-full text-sm font-semibold">Services</button>
+          <button onclick="setMarketTab('favoris')" id="tabFavoris" class="marketTab shrink-0 px-3 sm:px-4 py-2 rounded-full text-sm font-semibold flex items-center gap-1" aria-label="Mes favoris"><i data-lucide="heart" class="w-3.5 h-3.5"></i> Favoris</button>
         </div>
         <span id="resultsCount" class="text-xs font-semibold opacity-50 ml-2 shrink-0">12 résultats</span>
       </div>
@@ -256,7 +256,7 @@ body{background:#FFFFFF;color:#131A17}
       <div id="cartShippingRow" class="hidden flex justify-between text-sm"><span class="opacity-60">Livraison (une par vendeur)</span><span id="cartShipping" class="font-semibold">0.00 $</span></div>
       <div class="flex justify-between text-sm font-bold"><span>Total</span><span id="cartTotalAmount">0.00 $</span></div>
       <p class="text-[11px] opacity-50">Codes promo AkwaOne : saisissez-les sur la page de paiement sécurisée.</p>
-      <button onclick="checkoutCart()" class="w-full bg-coral hover:brightness-95 text-white rounded-full py-3 font-bold">Passer à la caisse</button>
+      <button onclick="location.href='panier.html'" class="w-full bg-coral hover:brightness-95 text-white rounded-full py-3 font-bold">Passer à la caisse</button>
       <p class="text-center text-[11px] opacity-50">Livraison estimée 3 à 5 jours ouvrables</p>
     </div>
   </div>
@@ -298,9 +298,9 @@ let marketTab = 'all';
 let cart = getCart();
 
 const categories = [
-  {id:'epicerie', label:'Épicerie africaine', icon:'shopping-basket'},
+  {id:'epicerie', label:'Épicerie du monde', icon:'shopping-basket'},
   {id:'mode', label:'Mode & tissus', icon:'shirt'},
-  {id:'beaute', label:'Beauté & cheveux afro', icon:'sparkles'},
+  {id:'beaute', label:'Beauté & soins', icon:'sparkles'},
   {id:'artisanat', label:'Artisanat & décoration', icon:'palette'},
   {id:'cuisine', label:'Cuisine maison & traiteur', icon:'utensils'},
   {id:'services', label:'Services communautaires', icon:'users'}
@@ -426,10 +426,10 @@ function resetFilters(){
 }
 function setMarketTab(t){
   marketTab=t;
-  document.getElementById('tabAll').className = t==='all' ? 'marketTab px-5 py-2 rounded-full text-sm font-semibold bg-ink text-white' : 'marketTab px-5 py-2 rounded-full text-sm font-semibold bg-sand';
-  document.getElementById('tabProduit').className = t==='produit' ? 'marketTab px-5 py-2 rounded-full text-sm font-semibold bg-ink text-white' : 'marketTab px-5 py-2 rounded-full text-sm font-semibold bg-sand';
-  document.getElementById('tabService').className = t==='service' ? 'marketTab px-5 py-2 rounded-full text-sm font-semibold bg-ink text-white' : 'marketTab px-5 py-2 rounded-full text-sm font-semibold bg-sand';
-  document.getElementById('tabFavoris').className = 'marketTab px-4 py-2 rounded-full text-sm font-semibold flex items-center gap-1 ' + (t==='favoris' ? 'bg-ink text-white' : 'bg-sand');
+  document.getElementById('tabAll').className = t==='all' ? 'marketTab shrink-0 px-3 sm:px-5 py-2 rounded-full text-sm font-semibold bg-ink text-white' : 'marketTab shrink-0 px-3 sm:px-5 py-2 rounded-full text-sm font-semibold bg-sand';
+  document.getElementById('tabProduit').className = t==='produit' ? 'marketTab shrink-0 px-3 sm:px-5 py-2 rounded-full text-sm font-semibold bg-ink text-white' : 'marketTab shrink-0 px-3 sm:px-5 py-2 rounded-full text-sm font-semibold bg-sand';
+  document.getElementById('tabService').className = t==='service' ? 'marketTab shrink-0 px-3 sm:px-5 py-2 rounded-full text-sm font-semibold bg-ink text-white' : 'marketTab shrink-0 px-3 sm:px-5 py-2 rounded-full text-sm font-semibold bg-sand';
+  document.getElementById('tabFavoris').className = 'marketTab shrink-0 px-3 sm:px-4 py-2 rounded-full text-sm font-semibold flex items-center gap-1 ' + (t==='favoris' ? 'bg-ink text-white' : 'bg-sand');
   filterMarket();
 }
 
@@ -668,7 +668,7 @@ function closeCart(){ document.getElementById('cartModal').classList.add('hidden
 function checkoutCart(){
   if(cart.length===0) return;
   closeCart();
-  if(!canCheckout()){ goToSecureCheckout('marketplace.html?checkout=1'); return; }
+  if(!canCheckout()){ goToSecureCheckout('panier.html'); return; }
   stripeMode = 'cart';
   const count = cartCount(cart);
   document.getElementById('stripeDetail').innerHTML = `<div><div class="font-bold text-sm">Panier — ${count} article(s)</div>${!isLoggedIn() && !IS_DEMO ? '<div class="text-xs opacity-60">Paiement en tant qu\'invité • reçu et code de réception par courriel</div>' : ''}<div class="text-xs opacity-60">${cartShipping() ? `Livraison ${fmt(cartShipping())} incluse • ` : ''}livraison estimée 3 à 5 jours ouvrables</div></div><div class="font-bold">${fmt(cartTotal())}</div>`;
@@ -738,7 +738,7 @@ function withDemoListing(item){
 }
 // La commande n'est créée qu'au retour de Stripe, une fois le paiement vérifié côté serveur (mes-commandes.html).
 async function confirmStripe(){
-  if(!canCheckout()){ closeStripe(); goToSecureCheckout(stripeMode==='cart' ? 'marketplace.html?checkout=1' : 'marketplace.html'); return; }
+  if(!canCheckout()){ closeStripe(); goToSecureCheckout(stripeMode==='cart' ? 'panier.html' : 'marketplace.html'); return; }
   const asGuest = !isLoggedIn() && !IS_DEMO;
   const items = (stripeMode==='cart' ? cart.map(c=>({id:c.id, qty:c.qty})) : [{id:bookingItem.id, qty:1}]).map(withDemoListing);
   const btn = document.getElementById('stripePayBtn');
@@ -759,7 +759,7 @@ async function confirmStripe(){
       })
     });
     const data = await res.json().catch(()=>({}));
-    if(res.status===401){ closeStripe(); goToSecureCheckout(stripeMode==='cart' ? 'marketplace.html?checkout=1' : 'marketplace.html'); return; }
+    if(res.status===401){ closeStripe(); goToSecureCheckout(stripeMode==='cart' ? 'panier.html' : 'marketplace.html'); return; }
     if(!res.ok || !data.url) throw new Error(data.error || 'Paiement indisponible pour le moment.');
     window.location.href = data.url;
   }catch(err){
@@ -842,7 +842,7 @@ function applyUrlParams(){
     const id = listingIdFrom(params.get('produit'));
     if(listings.some(p=>p.id===id)){ openProfile(id); if(params.get('reserver')) openBooking(id); } else pendingProfileId = id;
   }
-  if(params.get('checkout')) checkoutCart();
+  if(params.get('checkout')) location.replace('panier.html'); // ancien lien de caisse
   else if(params.get('panier')) openCart();
   if(params.get('paiement')==='annule'){
     showToast('Paiement annulé : votre panier est conservé.','info');

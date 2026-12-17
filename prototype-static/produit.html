@@ -12,13 +12,13 @@
 <link rel="apple-touch-icon" href="assets/logos/apple-touch-icon.png">
 <meta name="theme-color" content="#131A17">
 <meta name="description" content="Produit ou service sur AkwaOne : prix, vendeur, avis vérifiés, paiement sécurisé et livraison au Nouveau-Brunswick.">
-<link rel="stylesheet" href="assets/tailwind.css?v=20261217a">
+<link rel="stylesheet" href="assets/tailwind.css?v=20261217b">
 <script src="assets/lucide.min.js"></script>
-<script src="assets/i18n-en.js?v=20261217a"></script>
-<script src="assets/catalog.js?v=20261217a"></script>
-<script src="assets/shared.js?v=20261217a"></script>
+<script src="assets/i18n-en.js?v=20261217b"></script>
+<script src="assets/catalog.js?v=20261217b"></script>
+<script src="assets/shared.js?v=20261217b"></script>
 <script src="assets/vendor/supabase-2.45.4.js"></script>
-<script src="assets/auth.js?v=20261217a"></script>
+<script src="assets/auth.js?v=20261217b"></script>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 *{scroll-behavior:smooth}
@@ -118,7 +118,12 @@ function findProduct(){ return getAllListings().find(p=>String(p.id)===String(pr
 
 function setMeta(p){
   const desc = (p.desc || `${p.name} par ${p.seller}`).slice(0, 155);
-  document.title = `${p.name} — ${p.seller} | AkwaOne, Nouveau-Brunswick`;
+  document.title = p.channel==='boutique' ? `${p.name} | Boutique AkwaOne, Nouveau-Brunswick` : `${p.name} — ${p.seller} | AkwaOne, Nouveau-Brunswick`;
+  // Menu : « Boutique » souligné pour un produit AkwaOne, « Marketplace » pour un vendeur.
+  document.querySelectorAll('header a[href="boutique.html"], header a[href="marketplace.html"]').forEach(a=>{
+    const on = a.getAttribute('href') === (p.channel==='boutique' ? 'boutique.html' : 'marketplace.html');
+    ['underline','underline-offset-4','opacity-100'].forEach(c=>a.classList.toggle(c, on));
+  });
   const setTag = (sel, attr, val, create)=>{ let el = document.querySelector(sel); if(!el && create){ el = create(); document.head.appendChild(el); } if(el) el.setAttribute(attr, val); };
   setTag('meta[name="description"]', 'content', desc);
   const url = `https://www.akwaone.ca/produit.html?id=${encodeURIComponent(p.id)}`;
@@ -184,7 +189,7 @@ function render(){
           ${planBoost(p) && !boutique ? '<span class="bg-sand px-3 py-1 rounded-full border border-line">MIS EN AVANT</span>' : ''}
         </div>
         <h1 class="font-display font-bold text-2xl md:text-3xl mt-3 leading-tight">${esc(p.name)}</h1>
-        <div class="text-sm mt-2">par <a href="vendeur.html?id=${encodeURIComponent(p.sellerId || p.seller)}" class="font-semibold text-forest hover:underline">${esc(p.seller)}</a>${p.city ? ` • ${esc(p.city)}, NB` : ''}</div>
+        <div class="text-sm mt-2">par <a href="vendeur.html?id=${encodeURIComponent(p.sellerId || p.seller)}" class="font-semibold text-forest hover:underline">${esc(p.seller)}</a>${CITIES.includes(p.city) ? ` • ${esc(p.city)}, NB` : ''}</div>
         <div class="flex items-center gap-1 mt-2 text-sm">${p.reviews ? `${stars(p.rating)} <b class="ml-1">${Number(p.rating).toFixed(1)}</b> <a href="#reviewsSection" class="opacity-60 hover:underline">(${p.reviews} avis vérifiés)</a>` : '<span class="opacity-60">Nouveau • pas encore d\'avis</span>'}</div>
         <div class="mt-4 pt-4 border-t border-line">${listingPriceHtml(p, true)}</div>
         <ul class="mt-4 space-y-2 text-sm">
@@ -250,7 +255,7 @@ function setQty(d){
 function addFromProduct(){
   const p = findProduct();
   if(p.channel==='boutique' || p.type!=='service'){
-    if(cartAdd(p.id, qty)) showToast(`Ajouté au panier. <a href="marketplace.html?checkout=1" class="underline font-semibold">Passer à la caisse</a>`);
+    if(cartAdd(p.id, qty)) showToast(`Ajouté au panier. <a href="panier.html" class="underline font-semibold">Passer à la caisse</a>`);
   }
 }
 // Retour à la sélection précédente (recherche, catégorie, boutique) ; sinon, la marketplace.

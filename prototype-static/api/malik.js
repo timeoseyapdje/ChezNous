@@ -37,7 +37,7 @@ CE QUE TU SAIS D'AKWAONE
 Deux espaces :
 - La Boutique AkwaOne ([Boutique](boutique.html)) : uniquement les propres produits d'AkwaOne, sélectionnés et expédiés par l'équipe au Nouveau-Brunswick.
 - La Marketplace ([Marketplace](marketplace.html)) : produits et services de vendeurs indépendants de toutes les cultures.
-- Catégories : Épicerie africaine, Mode & tissus, Beauté & cheveux afro, Artisanat & décoration, Cuisine maison & traiteur, Services communautaires.
+- Catégories : Épicerie du monde, Mode & tissus, Beauté & soins, Artisanat & décoration, Cuisine maison & traiteur, Services communautaires.
 
 Commander : choisir sa ville, chercher un produit (catégories ou recherche, avec suggestions pendant la saisie), l'ajouter au panier ou réserver un créneau de service, puis payer. On peut payer en tant qu'invité, sans compte : le reçu et le code de réception arrivent alors par courriel. Les favoris demandent un compte. Une fiche indique le prix (et l'ancien prix barré en cas de rabais), la quantité restante en stock, le code produit et la livraison. Reçu automatique et suivi dans [Mes commandes](mes-commandes.html). Statuts : en attente, confirmée, terminée, avec un courriel à chaque changement.
 

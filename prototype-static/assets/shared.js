@@ -688,7 +688,9 @@ function ensureCartModal(){
         <div id="cartItems" class="flex-1 overflow-auto p-5 space-y-4"></div>
         <div class="p-5 border-t border-line space-y-3">
           <div class="flex justify-between text-sm"><span class="opacity-60">Sous-total</span><span id="cartSubtotal" class="font-semibold">0.00 $</span></div>
-          <button onclick="window.location.href='marketplace.html?checkout=1'" class="w-full bg-coral hover:brightness-95 text-white rounded-full py-3 font-bold">Passer à la caisse</button>
+          <div class="flex justify-between text-sm"><span class="opacity-60">Livraison</span><span id="cartShipping" class="font-semibold">0.00 $</span></div>
+          <div class="flex justify-between text-sm font-bold"><span>Total</span><span id="cartTotalAmount">0.00 $</span></div>
+          <button onclick="window.location.href='panier.html'" class="w-full bg-coral hover:brightness-95 text-white rounded-full py-3 font-bold">Passer à la caisse</button>
           <p class="text-center text-[11px] opacity-50">Livraison estimée 3 à 5 jours ouvrables</p>
         </div>
       </div>
@@ -709,31 +711,47 @@ function cartAdd(id, qty=1){
   refreshCartBadge();
   return true;
 }
+function cartDrawerQty(id, delta){
+  if(delta > 0){ cartAdd(id, delta); }
+  else {
+    const cart = getCart(), it = cart.find(c=>c.id===id);
+    if(it){ it.qty = Math.max(1, it.qty + delta); setCart(cart); refreshCartBadge(); }
+  }
+  renderCartGeneric();
+}
+function cartDrawerRemove(id){
+  setCart(getCart().filter(c=>c.id!==id)); refreshCartBadge(); renderCartGeneric();
+}
 function renderCartGeneric(){
   const cart = getCart();
   const box = document.getElementById('cartItems');
   if(!box) return;
-  if(cart.length===0){
-    box.innerHTML = `<div class="text-center py-10 opacity-50 text-sm">Votre panier est vide.</div>`;
-  } else {
-    const listings = getAllListings();
-    box.innerHTML = cart.map(c=>{
-      const p = listings.find(x=>x.id===c.id);
-      if(!p) return '';
-      return `
-      <div class="flex gap-3 items-center">
-        <img alt="" src="${escapeHtmlGlobal(p.cover)}" loading="lazy" class="w-16 h-16 rounded-lg object-cover shrink-0">
-        <div class="flex-1 min-w-0">
-          <div class="font-semibold text-sm truncate">${escapeHtmlGlobal(p.name)}</div>
-          <div class="text-xs opacity-60">${fmt(p.price)} x ${c.qty}</div>
-        </div>
-      </div>`;
-    }).join('');
-  }
   const all = getAllListings();
-  const subtotal = cart.reduce((s,c)=>{ const p = all.find(x=>x.id===c.id); return s + (p?p.price*c.qty:0); }, 0);
-  const sub = document.getElementById('cartSubtotal');
-  if(sub) sub.textContent = fmt(subtotal);
+  const lines = cart.map(c=>({ ...c, listing: all.find(x=>x.id===c.id) })).filter(l=>l.listing);
+  const e = escapeHtmlGlobal;
+  box.innerHTML = !lines.length ? `<div class="text-center py-10 opacity-50 text-sm">Votre panier est vide.</div>` : lines.map(({ id, qty, listing:p })=>`
+      <div class="flex gap-3 items-center border-b border-line pb-4">
+        <img alt="" src="${e(p.cover)}" loading="lazy" class="w-16 h-16 rounded-lg object-cover shrink-0">
+        <div class="flex-1 min-w-0">
+          <div class="font-semibold text-sm truncate">${e(p.name)}</div>
+          <div class="text-xs opacity-60">${fmt(p.price)} l'unité</div>
+          <div class="flex items-center gap-2 mt-1">
+            <button onclick="cartDrawerQty(${jsArg(id)},-1)" ${qty<=1?'disabled':''} aria-label="Diminuer la quantité" class="w-6 h-6 rounded-full border border-line flex items-center justify-center disabled:opacity-30"><i data-lucide="minus" class="w-3 h-3"></i></button>
+            <span class="text-sm font-medium w-5 text-center">${qty}</span>
+            <button onclick="cartDrawerQty(${jsArg(id)},1)" aria-label="Augmenter la quantité" class="w-6 h-6 rounded-full border border-line flex items-center justify-center"><i data-lucide="plus" class="w-3 h-3"></i></button>
+          </div>
+        </div>
+        <div class="text-right shrink-0">
+          <div class="font-bold text-sm whitespace-nowrap">${fmt(p.price*qty)}</div>
+          <button onclick="cartDrawerRemove(${jsArg(id)})" class="text-xs text-coral mt-1">Retirer</button>
+        </div>
+      </div>`).join('');
+  const subtotal = lines.reduce((s,l)=>s + l.listing.price*l.qty, 0);
+  const shipping = cartShippingFor(lines);
+  const set = (id, v)=>{ const el = document.getElementById(id); if(el) el.textContent = v; };
+  set('cartSubtotal', fmt(subtotal));
+  set('cartShipping', shipping ? fmt(shipping) : (lines.length ? 'Gratuite' : fmt(0)));
+  set('cartTotalAmount', fmt(subtotal + shipping));
   if(typeof lucide !== 'undefined') lucide.createIcons();
 }
 if(typeof window.refreshCartBadge === 'undefined'){
@@ -755,9 +773,9 @@ if(typeof window.openCart === 'undefined'){
 }
 
 const CATEGORIES = [
-  {id:'epicerie', label:'Épicerie africaine', icon:'shopping-basket'},
+  {id:'epicerie', label:'Épicerie du monde', icon:'shopping-basket'},
   {id:'mode', label:'Mode & tissus', icon:'shirt'},
-  {id:'beaute', label:'Beauté & cheveux afro', icon:'sparkles'},
+  {id:'beaute', label:'Beauté & soins', icon:'sparkles'},
   {id:'artisanat', label:'Artisanat & décoration', icon:'palette'},
   {id:'cuisine', label:'Cuisine maison & traiteur', icon:'utensils'},
   {id:'services', label:'Services communautaires', icon:'users'}
@@ -1208,7 +1226,7 @@ const BOT_ANSWERS = {
     delivery:"Les délais varient selon le vendeur : 24 à 72h pour la cuisine maison, 3 à 5 jours pour les produits. Voir notre page <a href='livraison.html' class='underline text-forest'>Livraison</a>.",
     returns:"Un service peut être annulé gratuitement jusqu'à 24h avant. Pour les produits, voir notre page <a href='retours-remboursement.html' class='underline text-forest'>Retours & remboursements</a>.",
     payment:"Vos paiements sont retenus de façon sécurisée jusqu'à confirmation de réception avec votre code de livraison. En cas de litige, notre équipe tranche après examen des preuves des deux parties.",
-    categories:"Six catégories sont disponibles : Épicerie africaine, Mode & tissus, Beauté & cheveux afro, Artisanat & décoration, Cuisine maison & traiteur, et Services communautaires.",
+    categories:"Six catégories sont disponibles : Épicerie du monde, Mode & tissus, Beauté & soins, Artisanat & décoration, Cuisine maison & traiteur, et Services communautaires.",
     shop:"La <a href='boutique.html' class='underline text-forest'>Boutique AkwaOne</a> regroupe uniquement nos propres produits, expédiés par nous. La <a href='marketplace.html' class='underline text-forest'>Marketplace</a> regroupe ceux des vendeurs indépendants de toutes les cultures.",
     order:"Parcourez la <a href='boutique.html' class='underline text-forest'>Boutique AkwaOne</a> (nos produits) ou la <a href='marketplace.html' class='underline text-forest'>Marketplace</a> (vendeurs indépendants), ajoutez un produit au panier, puis finalisez votre achat.",
     account:"Cliquez sur « Se connecter » en haut de la page pour gérer votre profil et vos commandes.",
@@ -1224,7 +1242,7 @@ const BOT_ANSWERS = {
     delivery:"Delivery times depend on the seller: 24 to 72h for home cooking, 3 to 5 days for products. See our <a href='livraison.html' class='underline text-forest'>Delivery</a> page.",
     returns:"A service can be cancelled for free up to 24h before. For products, see our <a href='retours-remboursement.html' class='underline text-forest'>Returns & refunds</a> page.",
     payment:"Your payment is held securely until you confirm receipt with your delivery code. In case of a dispute, our team decides after reviewing evidence from both sides.",
-    categories:"Six categories are available: African grocery, Fashion & fabrics, Afro beauty & hair, Crafts & decor, Home cooking & catering, and Community services.",
+    categories:"Six categories are available: World grocery, Fashion & fabrics, Beauty & care, Crafts & decor, Home cooking & catering, and Community services.",
     shop:"The <a href='boutique.html' class='underline text-forest'>AkwaOne Shop</a> only contains our own products, shipped by us. The <a href='marketplace.html' class='underline text-forest'>Marketplace</a> gathers products from independent sellers from every culture.",
     order:"Browse the <a href='boutique.html' class='underline text-forest'>AkwaOne Shop</a> (our products) or the <a href='marketplace.html' class='underline text-forest'>Marketplace</a> (independent sellers), add a product to your cart, then check out.",
     account:"Click « Sign in » at the top of the page to manage your profile and orders.",
@@ -1605,12 +1623,12 @@ function productCardHtml(p, opts = {}){
     p.reviews===0 && !boutique ? `<span class="bg-sand text-ink text-[11px] font-bold px-2.5 py-1 rounded-full border border-line">Nouveau</span>` : ''
   ].filter(Boolean).join('');
   const delivery = p.type==='service'
-    ? `<i data-lucide="calendar-check" class="w-4 h-4 text-forest shrink-0"></i><span>Réservation d'un créneau${p.city ? ` • ${e(p.city)}` : ''}</span>`
+    ? `<i data-lucide="calendar-check" class="w-4 h-4 text-forest shrink-0"></i><span>Réservation d'un créneau${CITIES.includes(p.city) ? ` • ${e(p.city)}` : ''}</span>`
     : `<i data-lucide="check-circle-2" class="w-4 h-4 text-forest shrink-0"></i><span>${p.shipping ? `Livraison : ${fmt(p.shipping)}` : 'Admissible à la livraison gratuite'}</span>`;
   return `
   <div class="product-card bg-white rounded-xl border border-line overflow-hidden card-hover flex flex-col${shopThemeClass(p)}"${shopThemeStyle(p)}>
     <a href="${href}" class="block px-4 pt-4"><h3 class="font-semibold text-[15px] leading-snug line-clamp-2 hover:underline">${e(p.name)}</h3>
-      <div class="text-xs opacity-60 mt-1 truncate">par ${e(p.seller)}${p.city && p.type!=='service' ? ` • ${e(p.city)}` : ''}</div></a>
+      <div class="text-xs opacity-60 mt-1 truncate">par ${e(p.seller)}${CITIES.includes(p.city) && p.type!=='service' ? ` • ${e(p.city)}` : ''}</div></a>
     <a href="${href}" class="relative block mt-3 mx-4 rounded-lg overflow-hidden bg-sand" style="aspect-ratio:4/3">
       <img src="${e(p.cover)}" alt="${e(p.name)}" loading="lazy" class="w-full h-full object-cover">
       <span class="absolute top-2 left-2 bg-white/95 rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-widest">${p.type==='service'?'SERVICE':'PRODUIT'}</span>
@@ -1643,7 +1661,7 @@ function setGuestCheckout(on){
 }
 function canCheckout(){ return isLoggedIn() || IS_DEMO || isGuestCheckout(); }
 function goToSecureCheckout(retour){
-  window.location.href = 'connexion.html?caisse=1&retour=' + encodeURIComponent(retour || 'marketplace.html?checkout=1');
+  window.location.href = 'connexion.html?caisse=1&retour=' + encodeURIComponent(retour || 'panier.html');
 }
 
 // ----- Photos multiples d'une annonce -----
