@@ -27,13 +27,13 @@
 <meta name="twitter:description" content="AkwaOne, la boutique en ligne et la marketplace multiculturelle du Nouveau-Brunswick (Bathurst, Moncton, Shippagan, Tracadie) : épicerie, mode, beauté, artisanat, cuisine maison et services. Prix en dollars canadiens.">
 <meta name="twitter:image" content="https://www.akwaone.ca/assets/logos/akwaone-og.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","name":"AkwaOne","url":"https://www.akwaone.ca/","logo":"https://www.akwaone.ca/assets/logos/akwaone-icone-1024.png","email":"aide@akwaone.ca","areaServed":"CA","description":"Many cultures, one market. Boutique en ligne et marketplace au Nouveau-Brunswick."},{"@type":"WebSite","name":"AkwaOne","url":"https://www.akwaone.ca/","inLanguage":"fr-CA","potentialAction":{"@type":"SearchAction","target":"https://www.akwaone.ca/marketplace.html?q={search_term_string}","query-input":"required name=search_term_string"}}]}</script>
-<link rel="stylesheet" href="assets/tailwind.css?v=20261217a">
+<link rel="stylesheet" href="assets/tailwind.css?v=20261217b">
 <script src="assets/lucide.min.js"></script>
-<script src="assets/i18n-en.js?v=20261217a"></script>
-<script src="assets/catalog.js?v=20261217a"></script>
-<script src="assets/shared.js?v=20261217a"></script>
+<script src="assets/i18n-en.js?v=20261217b"></script>
+<script src="assets/catalog.js?v=20261217b"></script>
+<script src="assets/shared.js?v=20261217b"></script>
 <script src="assets/vendor/supabase-2.45.4.js"></script>
-<script src="assets/auth.js?v=20261217a"></script>
+<script src="assets/auth.js?v=20261217b"></script>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 *{scroll-behavior:smooth}
@@ -309,9 +309,9 @@ const i18n = {
 };
 
 const categories = [
-  {id:'epicerie', label:'Épicerie africaine', label_en:'African groceries', icon:'shopping-basket'},
+  {id:'epicerie', label:'Épicerie du monde', label_en:'World groceries', icon:'shopping-basket'},
   {id:'mode', label:'Mode & tissus', label_en:'Fashion & fabrics', icon:'shirt'},
-  {id:'beaute', label:'Beauté & cheveux afro', label_en:'Beauty & afro hair', icon:'sparkles'},
+  {id:'beaute', label:'Beauté & soins', label_en:'Beauty & care', icon:'sparkles'},
   {id:'artisanat', label:'Artisanat & décoration', label_en:'Crafts & decor', icon:'palette'},
   {id:'cuisine', label:'Cuisine maison & traiteur', label_en:'Home cooking & catering', icon:'utensils'},
   {id:'services', label:'Services communautaires', label_en:'Community services', icon:'users'}
@@ -373,7 +373,7 @@ function renderCategories(){
     <a href="marketplace.html?categorie=${c.id}" class="bg-white border border-line rounded-2xl p-4 text-left card-hover hover:border-forest transition group block">
       <div class="w-10 h-10 rounded-xl bg-sand group-hover:bg-forest group-hover:text-white flex items-center justify-center transition"><i data-lucide="${c.icon}" class="w-5 h-5"></i></div>
       <div class="font-semibold text-sm mt-3">${lang==='fr'?c.label:c.label_en}</div>
-      <div class="text-xs opacity-50">${(n=>n ? `${n} ${lang==='fr'?(n>1?'vendeurs':'vendeur'):(n>1?'sellers':'seller')}` : (lang==='fr'?'Découvrir':'Explore'))(getCategoryVendorCount(c.id))}</div>
+      ${(n=>n ? `<div class="text-xs opacity-50">${n} ${lang==='fr'?(n>1?'vendeurs':'vendeur'):(n>1?'sellers':'seller')}</div>` : '')(getCategoryVendorCount(c.id))}
     </a>
   `).join('');
   const heroSel = document.getElementById('heroCategory');
@@ -463,14 +463,9 @@ function renderBoutiqueHome(){
 function renderFeatured(){
   // Flèches inutiles tant qu'il n'y a rien à faire défiler.
   document.querySelectorAll('[data-featured-arrow]').forEach(b=>{ b.style.display = featured.length > 3 ? '' : 'none'; });
-  // Site réel avant les premières annonces : on invite les vendeurs plutôt que d'afficher une rangée vide.
-  if(!featured.length){
-    document.getElementById('featuredGrid').innerHTML = `<div class="w-full bg-sand rounded-xl p-6 text-sm">
-      <div class="font-semibold">${lang==='fr'?'Les premières boutiques arrivent bientôt.':'The first shops are coming soon.'}</div>
-      <div class="opacity-60 mt-1">${lang==='fr'?'Vous vendez des produits ou des services ?':'Do you sell products or services?'} <a href="devenir-vendeur.html" class="text-forest font-semibold hover:underline">${lang==='fr'?'Ouvrez votre boutique':'Open your shop'}</a></div>
-    </div>`;
-    return;
-  }
+  // Site réel avant les premières annonces : la section est masquée plutôt que d'afficher une rangée vide.
+  document.getElementById('featured').classList.toggle('hidden', !featured.length);
+  if(!featured.length) return;
   const e = escapeHtmlGlobal;
   document.getElementById('featuredGrid').innerHTML = featured.map(p=>`<div class="w-[260px] shrink-0 snap-start">${productCardHtml(p, { addAction: p.type==='service' ? undefined : `homeAdd(${jsArg(p.id)})` })}</div>`).join('');
   lucide.createIcons();
@@ -503,7 +498,7 @@ function refreshCartBadge(){
   document.getElementById('cartCount').textContent = cartCount(getCart());
 }
 function homeAdd(id){
-  if(cartAdd(id, 1)) showToast('Ajouté au panier. <a href="marketplace.html?checkout=1" class="underline">Passer à la caisse</a>');
+  if(cartAdd(id, 1)) showToast('Ajouté au panier. <a href="panier.html" class="underline">Passer à la caisse</a>');
 }
 document.addEventListener('akwaone:favorites', ()=>{ renderFeatured(); renderBoutiqueHome(); });
 
