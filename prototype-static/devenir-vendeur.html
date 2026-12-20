@@ -26,13 +26,13 @@
 <meta name="twitter:title" content="Devenir vendeur — AkwaOne">
 <meta name="twitter:description" content="Vendez vos produits et services au Nouveau-Brunswick sur AkwaOne. Formules Basique, Pro et Premium, paiements sécurisés par Stripe.">
 <meta name="twitter:image" content="https://www.akwaone.ca/assets/logos/akwaone-og.png">
-<link rel="stylesheet" href="assets/tailwind.css?v=20261217b">
+<link rel="stylesheet" href="assets/tailwind.css?v=20261219a">
 <script src="assets/lucide.min.js"></script>
-<script src="assets/i18n-en.js?v=20261217b"></script>
-<script src="assets/catalog.js?v=20261217b"></script>
-<script src="assets/shared.js?v=20261217b"></script>
+<script src="assets/i18n-en.js?v=20261219a"></script>
+<script src="assets/catalog.js?v=20261219a"></script>
+<script src="assets/shared.js?v=20261219a"></script>
 <script src="assets/vendor/supabase-2.45.4.js"></script>
-<script src="assets/auth.js?v=20261217b"></script>
+<script src="assets/auth.js?v=20261219a"></script>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 *{scroll-behavior:smooth}
@@ -60,7 +60,7 @@ body{background:#FFFFFF;color:#131A17}
         <li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 text-forest shrink-0"></i> Paiements protégés par séquestre</li>
         <li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 text-forest shrink-0"></i> Messagerie intégrée</li>
       </ul>
-      <button onclick="activateFreePlan()" class="w-full mt-5 bg-sand rounded-full py-2.5 font-semibold hover:bg-line">Choisir</button>
+      <button onclick="choosePlan('basique')" class="w-full mt-5 bg-sand rounded-full py-2.5 font-semibold hover:bg-line">Choisir</button>
     </div>
     <div class="relative bg-white border-2 border-forest rounded-2xl p-6 flex flex-col shadow-lg">
       <span style="top:-12px" class="absolute left-6 bg-forest text-white text-[11px] font-bold tracking-widest px-3 py-1 rounded-full">RECOMMANDÉ</span>
@@ -72,7 +72,7 @@ body{background:#FFFFFF;color:#131A17}
         <li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 text-forest shrink-0"></i> Mise en avant dans les recherches</li>
         <li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 text-forest shrink-0"></i> Statistiques de vente</li>
       </ul>
-      <button onclick="openStripeModal('sub-pro')" class="w-full mt-5 bg-forest text-white rounded-full py-2.5 font-bold hover:brightness-110">Choisir Pro</button>
+      <button onclick="choosePlan('pro')" class="w-full mt-5 bg-forest text-white rounded-full py-2.5 font-bold hover:brightness-110">Choisir Pro</button>
     </div>
     <div class="bg-white border border-line rounded-2xl p-6 flex flex-col">
       <div class="text-xs font-bold tracking-widest text-forest">PREMIUM</div>
@@ -83,14 +83,15 @@ body{background:#FFFFFF;color:#131A17}
         <li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 text-forest shrink-0"></i> Vos annonces dans le carrousel d'accueil (« Sponsorisé »)</li>
         <li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 text-forest shrink-0"></i> Support prioritaire</li>
       </ul>
-      <button onclick="openStripeModal('sub-premium')" class="w-full mt-5 bg-sand rounded-full py-2.5 font-semibold hover:bg-line">Choisir</button>
+      <button onclick="choosePlan('premium')" class="w-full mt-5 bg-sand rounded-full py-2.5 font-semibold hover:bg-line">Choisir</button>
     </div>
   </div>
 
   <div class="grid md:grid-cols-2 gap-8 mt-12">
     <div>
       <h2 class="font-display font-bold text-xl">Candidature vendeur</h2>
-      <p class="text-sm opacity-60 mt-2">Décrivez votre activité : votre boutique est activée tout de suite. Notre équipe peut vérifier les profils par la suite pour garder une communauté sûre.</p>
+      <p class="text-sm opacity-60 mt-2">Envoyez votre demande : notre équipe l'examine et vous répond par courriel, en général sous 48 h. Une fois approuvée, vous ajoutez votre compte bancaire (vérifié par Stripe) et vous publiez vos annonces.</p>
+      <div id="applyStatus" class="hidden mt-4"></div>
       <form id="applyForm" onsubmit="return submitApply(event)" class="bg-white border border-line rounded-2xl p-6 space-y-4 mt-4">
         <div>
           <label for="applyShop" class="text-xs font-bold tracking-widest opacity-60">NOM DE LA BOUTIQUE</label>
@@ -98,7 +99,7 @@ body{background:#FFFFFF;color:#131A17}
         </div>
         <div>
           <label for="applyCity" class="text-xs font-bold tracking-widest opacity-60">VILLE</label>
-          <input required id="applyCity" class="w-full mt-1 border border-line rounded-xl px-3 py-2.5 text-sm outline-none" placeholder="Ex: Bathurst">
+          <select required id="applyCity" class="w-full mt-1 border border-line rounded-xl px-3 py-2.5 text-sm outline-none bg-white"></select>
         </div>
         <div>
           <label for="applyCat" class="text-xs font-bold tracking-widest opacity-60">CATÉGORIE</label>
@@ -112,13 +113,22 @@ body{background:#FFFFFF;color:#131A17}
           </select>
         </div>
         <div>
+          <label for="applyPlan" class="text-xs font-bold tracking-widest opacity-60">FORMULE SOUHAITÉE</label>
+          <select id="applyPlan" class="w-full mt-1 border border-line rounded-xl px-3 py-2.5 text-sm outline-none bg-white">
+            <option value="basique">Basique — gratuit, commission 15 %</option>
+            <option value="pro">Pro — 129 $/an, commission 10 %</option>
+            <option value="premium">Premium — 299 $/an, commission 6 %</option>
+          </select>
+          <p class="text-[11px] opacity-50 mt-1">Les formules Pro et Premium se paient une fois la boutique approuvée.</p>
+        </div>
+        <div>
           <label for="applyDesc" class="text-xs font-bold tracking-widest opacity-60">DÉCRIVEZ VOTRE ACTIVITÉ</label>
           <textarea required id="applyDesc" class="w-full mt-1 border border-line rounded-xl px-3 py-2.5 text-sm outline-none h-24" placeholder="Produits ou services proposés..."></textarea>
         </div>
         <p class="text-[11px] opacity-50">En soumettant, vous acceptez notre <a href="charte-communaute.html" class="text-forest underline">charte de la communauté</a>.</p>
-        <button type="submit" class="w-full bg-forest hover:brightness-95 text-white rounded-full py-3 font-bold">Envoyer ma candidature</button>
+        <button type="submit" class="w-full bg-forest hover:brightness-95 text-white rounded-full py-3 font-bold">Envoyer ma demande</button>
         <div id="applyError" class="hidden bg-red-50 text-red-700 text-sm rounded-xl p-3 text-center">Votre message contient des termes non autorisés par notre charte de la communauté. Merci de le reformuler.</div>
-        <div id="applySuccess" class="hidden bg-forest/10 text-forest text-sm rounded-xl p-3 text-center">Boutique activée ! Redirection vers votre tableau de bord…</div>
+        <div id="applySuccess" class="hidden bg-forest/10 text-forest text-sm rounded-xl p-3 text-center">Demande envoyée. Vous recevrez un courriel dès que l'équipe l'aura examinée.</div>
       </form>
     </div>
     <div>
@@ -241,27 +251,9 @@ function renderPaymentMethods(){
 }
 function selectPaymentMethod(id){ selectedPaymentMethod = id; renderPaymentMethods(); }
 
-// Le rôle vendeur est accordé par Supabase (fonction become_seller) ; le navigateur ne peut pas se l'attribuer.
+// Démo uniquement : la boutique s'active dans le navigateur. Sur le site réel, le rôle vendeur vient de l'approbation admin.
 async function setSellerProfile(shopName, plan){
-  if(IS_DEMO){
-    try{ localStorage.setItem('akwaone_seller_profile', JSON.stringify({shopName, plan})); }catch(e){}
-    persistRole('seller');
-    return true;
-  }
-  if(!isLoggedIn() || !sb){
-    showToast('Connectez-vous pour créer votre boutique.','info');
-    setTimeout(()=>{ window.location.href = 'connexion.html?retour=devenir-vendeur.html'; }, 900);
-    return false;
-  }
-  const { data, error } = await sb.rpc('become_seller');
-  if(error || (data!=='seller' && data!=='admin')){
-    showToast("Impossible d'activer votre boutique pour le moment. Réessayez dans un instant.",'error');
-    return false;
-  }
-  try{
-    localStorage.setItem('akwaone_seller_profile', JSON.stringify({shopName, plan}));
-    localStorage.setItem('akwaone_server_role', data);
-  }catch(e){}
+  try{ localStorage.setItem('akwaone_seller_profile', JSON.stringify({shopName, plan})); }catch(e){}
   persistRole('seller');
   return true;
 }
@@ -338,22 +330,103 @@ async function handlePlanReturn(){
 }
 authReady.then(handlePlanReturn);
 
-function submitApply(e){
+// Candidature : site réel → envoyée au serveur (api/seller-apply), l'équipe est prévenue et l'approuve dans l'admin.
+// Démo → boutique activée tout de suite dans le navigateur.
+let applyState = { role: 'buyer', application: null };
+const PLAN_NAMES = { basique:'Basique', pro:'Pro', premium:'Premium' };
+function fillApplyCities(){
+  const sel = document.getElementById('applyCity');
+  const keep = sel.value;
+  sel.innerHTML = '<option value="" disabled selected>Choisir une ville</option>' + cityOptionsHtml(keep);
+  if(CITIES.includes(keep)) sel.value = keep;
+}
+fillApplyCities();
+document.addEventListener('akwaone:cities', fillApplyCities);
+
+function isApprovedSeller(){ return applyState.role==='seller' || applyState.role==='admin'; }
+function choosePlan(plan){
+  if(IS_DEMO){ return plan==='basique' ? activateFreePlan() : openStripeModal('sub-' + plan); }
+  if(isApprovedSeller()){
+    if(plan==='basique'){ window.location.href = 'tableau-de-bord.html'; return; }
+    return openStripeModal('sub-' + plan);
+  }
+  document.getElementById('applyPlan').value = plan;
+  document.getElementById('applyForm').scrollIntoView({ behavior:'smooth', block:'center' });
+  showToast(`Formule ${PLAN_NAMES[plan]} retenue. Envoyez votre demande : la formule s'active une fois la boutique approuvée.`,'info');
+}
+
+function renderApplyStatus(){
+  const box = document.getElementById('applyStatus');
+  const form = document.getElementById('applyForm');
+  const a = applyState.application;
+  let html = '';
+  if(isApprovedSeller()){
+    html = `<div class="bg-forest/10 text-forest rounded-2xl p-4 text-sm"><div class="font-bold flex items-center gap-2"><i data-lucide="badge-check" class="w-4 h-4"></i> Votre boutique est approuvée</div>
+      <p class="mt-1 text-ink/80">Gérez vos annonces et votre compte bancaire depuis votre tableau de bord. Vous pouvez passer à Pro ou Premium ci-dessus.</p>
+      <a href="tableau-de-bord.html" class="inline-block mt-3 bg-forest text-white rounded-full px-4 py-2 text-xs font-bold">Ouvrir mon tableau de bord</a></div>`;
+  } else if(a && a.status==='pending'){
+    html = `<div class="bg-sand rounded-2xl p-4 text-sm"><div class="font-bold flex items-center gap-2"><i data-lucide="hourglass" class="w-4 h-4"></i> Demande en cours d'examen</div>
+      <p class="mt-1 opacity-70">« ${esc(a.shop_name)} », formule ${PLAN_NAMES[a.plan]||'Basique'}, envoyée le ${new Date(a.created_at).toLocaleDateString('fr-CA',{day:'numeric',month:'long'})}. Vous recevrez un courriel dès la décision.</p></div>`;
+  } else if(a && a.status==='rejected'){
+    html = `<div class="bg-red-50 text-red-800 rounded-2xl p-4 text-sm"><div class="font-bold">Demande précédente non retenue</div>
+      ${a.decision_note ? `<p class="mt-1">Motif : ${esc(a.decision_note)}</p>` : ''}<p class="mt-1 opacity-80">Vous pouvez corriger votre demande et la renvoyer ci-dessous.</p></div>`;
+  }
+  box.innerHTML = html;
+  box.classList.toggle('hidden', !html);
+  form.classList.toggle('hidden', isApprovedSeller() || (a && a.status==='pending'));
+  lucide.createIcons();
+}
+async function loadApplyState(){
+  if(IS_DEMO || !isLoggedIn()) return;
+  try{
+    const res = await fetch('api/seller-apply', { headers: await authHeaders() });
+    const data = await res.json().catch(()=>({}));
+    if(res.ok){ applyState = data; renderApplyStatus(); }
+  }catch(e){}
+}
+authReady.then(loadApplyState);
+
+async function submitApply(e){
   e.preventDefault();
-  const desc = document.getElementById('applyDesc').value;
-  const shop = document.getElementById('applyShop').value;
+  const desc = document.getElementById('applyDesc').value.trim();
+  const shop = document.getElementById('applyShop').value.trim();
+  const city = document.getElementById('applyCity').value;
+  const plan = document.getElementById('applyPlan').value;
   document.getElementById('applyError').classList.add('hidden');
   document.getElementById('applySuccess').classList.add('hidden');
   if(containsProhibited(desc) || containsProhibited(shop)){
     document.getElementById('applyError').classList.remove('hidden');
     return false;
   }
-  setSellerProfile(shop || 'Ma Boutique', 'basique').then(ok=>{
-    if(!ok) return;
+  if(!city){ showToast('Choisissez votre ville.','error'); return false; }
+  if(IS_DEMO){
+    if(!await setSellerProfile(shop || 'Ma Boutique', 'basique')) return false;
+    document.getElementById('applySuccess').textContent = 'Boutique activée (démo). Redirection vers votre tableau de bord…';
     document.getElementById('applySuccess').classList.remove('hidden');
-    document.getElementById('applyForm').reset();
     setTimeout(()=>{ window.location.href = 'tableau-de-bord.html'; }, 1800);
-  });
+    return false;
+  }
+  if(!isLoggedIn()){
+    showToast('Connectez-vous ou créez un compte pour envoyer votre demande.','info');
+    setTimeout(()=>{ window.location.href = 'connexion.html?retour=devenir-vendeur.html'; }, 900);
+    return false;
+  }
+  const btn = e.submitter || document.querySelector('#applyForm button[type=submit]');
+  if(btn) btn.disabled = true;
+  try{
+    const res = await fetch('api/seller-apply', {
+      method:'POST', headers:{'Content-Type':'application/json', ...(await authHeaders())},
+      body: JSON.stringify({ shopName: shop, city, category: document.getElementById('applyCat').value, description: desc, plan })
+    });
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.error || 'Envoi impossible pour le moment.');
+    applyState.application = data.application;
+    document.getElementById('applyForm').reset();
+    renderApplyStatus();
+    showToast("Demande envoyée. L'équipe AkwaOne vous répond par courriel.",'success');
+  }catch(err){
+    showToast(esc(err.message),'error');
+  }finally{ if(btn) btn.disabled = false; }
   return false;
 }
 

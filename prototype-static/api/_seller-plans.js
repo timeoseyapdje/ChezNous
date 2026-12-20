@@ -40,8 +40,7 @@ async function recordSellerPlan(session) {
     current_period_end: periodEnd(subscription),
     updated_at: new Date().toISOString(),
   }, { Prefer: 'resolution=merge-duplicates,return=minimal' });
-  // Un admin garde son rôle : seul un acheteur passe vendeur.
-  await supabaseRest('PATCH', `profiles?id=eq.${sellerId}&role=eq.buyer`, { role: 'seller' }, { Prefer: 'return=minimal' });
+  // Le rôle vendeur vient de l'approbation de la candidature (api/moderation.js), jamais du paiement.
   return { plan: meta.plan, shop: meta.shop || '' };
 }
 

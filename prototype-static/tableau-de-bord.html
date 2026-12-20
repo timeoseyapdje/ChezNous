@@ -11,13 +11,13 @@
 <meta name="theme-color" content="#131A17">
 <meta name="robots" content="noindex">
 <meta name="description" content="Tableau de bord AkwaOne : gérez vos annonces, vos commandes, vos statistiques de vente et l'espace administrateur.">
-<link rel="stylesheet" href="assets/tailwind.css?v=20261217b">
+<link rel="stylesheet" href="assets/tailwind.css?v=20261219a">
 <script src="assets/lucide.min.js"></script>
-<script src="assets/i18n-en.js?v=20261217b"></script>
-<script src="assets/catalog.js?v=20261217b"></script>
-<script src="assets/shared.js?v=20261217b"></script>
+<script src="assets/i18n-en.js?v=20261219a"></script>
+<script src="assets/catalog.js?v=20261219a"></script>
+<script src="assets/shared.js?v=20261219a"></script>
 <script src="assets/vendor/supabase-2.45.4.js"></script>
-<script src="assets/auth.js?v=20261217b"></script>
+<script src="assets/auth.js?v=20261219a"></script>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 *{scroll-behavior:smooth}
@@ -72,6 +72,8 @@ body{background:#FFFFFF;color:#131A17}
         <a href="devenir-vendeur.html" class="text-xs underline opacity-80">Changer de formule</a>
       </div>
     </div>
+
+    <div id="payoutCard" class="hidden mt-6"></div>
 
     <div class="grid lg:grid-cols-[1.4fr_1fr] gap-6 mt-6">
       <div class="bg-white border border-line rounded-2xl p-5 md:p-6">
@@ -161,15 +163,21 @@ body{background:#FFFFFF;color:#131A17}
         <div class="text-2xl font-bold mt-1" id="adminCommission">0.00 $</div>
       </div>
       <div class="bg-ink text-white rounded-2xl p-4">
-        <div class="text-xs font-bold tracking-widest opacity-50" id="adminTodoLabel">VALIDATION VENDEURS</div>
-        <div class="text-lg font-bold mt-1" id="adminTodo">Automatique</div>
-        <div class="text-xs opacity-70 mt-1" id="adminTodoSub">Audit manuel possible ci-dessous</div>
+        <div class="text-xs font-bold tracking-widest opacity-50" id="adminTodoLabel">À TRAITER</div>
+        <div class="text-lg font-bold mt-1" id="adminTodo">—</div>
+        <div class="text-xs opacity-70 mt-1" id="adminTodoSub"></div>
       </div>
+    </div>
+
+    <div id="candidatures" class="hidden bg-white border border-line rounded-2xl p-5 md:p-6 mt-6 scroll-mt-24">
+      <h2 class="font-display font-bold text-lg flex items-center gap-2"><i data-lucide="store" class="w-5 h-5"></i> Demandes de boutique <span id="adminAppCount" class="text-xs font-bold bg-forest text-white rounded-full px-2 py-0.5"></span></h2>
+      <p class="text-xs opacity-60 mt-1">Chaque nouvelle demande est aussi envoyée par courriel à aide@akwaone.ca. Approuver donne le rôle vendeur ; le candidat reçoit la décision par courriel.</p>
+      <div id="adminApplications" class="mt-4 grid md:grid-cols-2 gap-3"></div>
     </div>
 
     <div class="grid lg:grid-cols-2 gap-6 mt-6">
       <div class="bg-white border border-line rounded-2xl p-5 md:p-6">
-        <h2 class="font-display font-bold text-lg flex items-center gap-2"><i data-lucide="user-check" class="w-5 h-5"></i> Journal de validation vendeurs</h2>
+        <h2 class="font-display font-bold text-lg flex items-center gap-2"><i data-lucide="user-check" class="w-5 h-5"></i> Vendeurs</h2>
         <input id="adminSellerSearch" oninput="renderAdminSellers()" placeholder="Rechercher un vendeur (nom, courriel, boutique)" class="hidden w-full mt-3 border border-line rounded-xl px-3 py-2 text-sm outline-none">
         <div id="adminValidationLog" class="mt-4 space-y-3" style="max-height:520px;overflow-y:auto"></div>
       </div>
@@ -229,6 +237,18 @@ body{background:#FFFFFF;color:#131A17}
         <p class="text-xs opacity-60 mt-1">Paiements libérés mais pas encore virés (coordonnées bancaires manquantes ou compte Stripe en vérification). Réessayés automatiquement chaque jour.</p>
         <div id="adminPayouts" class="mt-4 space-y-2"></div>
       </div>
+    </div>
+
+    <div id="adminCitiesCard" class="hidden bg-white border border-line rounded-2xl p-5 md:p-6 mt-6">
+      <h2 class="font-display font-bold text-lg flex items-center gap-2"><i data-lucide="map-pin" class="w-5 h-5"></i> Villes</h2>
+      <p class="text-xs opacity-60 mt-1">Les villes ouvertes sont proposées aux acheteurs et aux vendeurs. Les villes « bientôt disponibles » s'affichent sur le site sans pouvoir être choisies : de quoi annoncer les prochaines ouvertures.</p>
+      <form onsubmit="adminAddCity(event)" class="mt-4 flex flex-wrap gap-2">
+        <input id="newCityName" required maxlength="60" placeholder="Nom de la ville (ex. Fredericton)" aria-label="Nom de la ville" class="flex-1 min-w-[200px] border border-line rounded-xl px-3 py-2 text-sm outline-none">
+        <input id="newCityProvince" maxlength="4" value="NB" aria-label="Province" class="w-16 border border-line rounded-xl px-3 py-2 text-sm outline-none uppercase">
+        <select id="newCityStatus" aria-label="Statut" class="border border-line rounded-xl px-3 py-2 text-sm bg-white"><option value="soon">Bientôt disponible</option><option value="active">Ouverte</option></select>
+        <button class="bg-forest text-white text-sm font-bold rounded-full px-4 py-2 flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i> Ajouter</button>
+      </form>
+      <div id="adminCities" class="mt-4 space-y-2"></div>
     </div>
 
     <div id="adminAuditCard" class="hidden bg-white border border-line rounded-2xl p-5 md:p-6 mt-6">
@@ -656,7 +676,7 @@ function setItemFormMode(item){
   current.classList.toggle('hidden', !photos.length);
   current.querySelector('[data-current]').innerHTML = photos.map(u=>`<img src="${esc(u)}" alt="" class="w-10 h-10 rounded-lg object-cover">`).join('');
   const city = document.getElementById('itemCity');
-  if(!city.options.length) city.innerHTML = CITIES.map(c=>`<option value="${c}">${c}, NB</option>`).join('');
+  city.innerHTML = cityOptionsHtml('', true);
   city.value = (item && CITIES.includes(item.city)) ? item.city : (getDeliverCity() || CITIES[0]);
 }
 function toggleAddItemForm(){
@@ -716,7 +736,73 @@ function readItemForm(){
   };
 }
 // asDraft : enregistrer sans publier (l'annonce reste invisible jusqu'à « Publier »).
+// Compte de versement (Stripe Connect Express) : coordonnées bancaires saisies chez Stripe, qui vérifie
+// automatiquement l'identité et le compte. Sans compte vérifié, le vendeur peut préparer des brouillons mais pas publier
+// (la base refuse aussi la publication, migration 0018).
+let payoutState = { loaded: false, verified: false, connected: false, missing: 0, bank: null };
+function payoutRequired(){ return !IS_DEMO && !sellerRemote.official && role==='seller'; }
+// Vrai seulement quand Stripe a répondu que le compte n'est pas (encore) vérifié : la base tranche dans les autres cas.
+function payoutBlocked(){ return payoutRequired() && payoutState.loaded && !payoutState.error && !payoutState.verified; }
+function listingError(error, fallback){
+  if(error && /compte bancaire/.test(error.message || '')){ loadPayoutState(); return "Ajoutez et faites vérifier votre compte bancaire avant de publier (carte « Compte bancaire » en haut de page)."; }
+  return fallback;
+}
+async function payoutsApi(action){
+  const res = await fetch('api/payments', { method:'POST', headers:{ 'Content-Type':'application/json', ...(await authHeaders()) }, body: JSON.stringify({ action, from:'tableau-de-bord.html' }) });
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(data.error || 'Service de paiement indisponible pour le moment.');
+  return data;
+}
+async function loadPayoutState(){
+  if(!payoutRequired()) return;
+  try{
+    const d = await payoutsApi('status');
+    const p = d.payouts;
+    payoutState = { loaded: true, connected: !!p, verified: !!(p && p.payoutsEnabled), missing: p ? p.missing || 0 : 0, submitted: !!(p && p.detailsSubmitted), bank: p && p.bank };
+  }catch(err){ payoutState = { loaded: true, error: err.message }; }
+  renderPayoutCard();
+}
+function renderPayoutCard(){
+  const box = document.getElementById('payoutCard');
+  if(!payoutRequired() || !payoutState.loaded){ box.classList.add('hidden'); return; }
+  const st = payoutState;
+  let html;
+  if(st.error){
+    html = `<div class="bg-sand rounded-2xl p-4 text-sm">${esc(st.error)}</div>`;
+  } else if(st.verified){
+    html = `<div class="bg-white border border-line rounded-2xl p-4 flex flex-wrap items-center gap-3">
+      <span class="w-10 h-10 rounded-full bg-forest/10 text-forest flex items-center justify-center"><i data-lucide="landmark" class="w-5 h-5"></i></span>
+      <div class="flex-1 min-w-0 text-sm"><div class="font-semibold flex items-center gap-1">Compte bancaire vérifié <i data-lucide="badge-check" class="w-4 h-4 text-forest"></i></div>
+      <div class="text-xs opacity-60">${st.bank ? `${esc(st.bank.name || 'Compte')} •••• ${esc(st.bank.last4 || '')} — ` : ''}vos ventes y sont versées, commission AkwaOne déduite.</div></div>
+      <button onclick="openPayoutFlow('connect-dashboard')" class="text-xs font-semibold border border-line rounded-full px-4 py-2 hover:bg-sand">Gérer mes versements</button>
+    </div>`;
+  } else {
+    const pending = st.submitted && !st.missing;
+    html = `<div class="bg-amber-50 border border-amber-200 rounded-2xl p-5">
+      <div class="flex flex-wrap items-start gap-3">
+        <span class="w-10 h-10 rounded-full bg-amber-500 text-white flex items-center justify-center shrink-0"><i data-lucide="${pending?'hourglass':'landmark'}" class="w-5 h-5"></i></span>
+        <div class="flex-1 min-w-[220px] text-sm">
+          <div class="font-bold">${pending ? 'Compte bancaire en cours de vérification' : st.connected ? 'Terminez l\'ajout de votre compte bancaire' : 'Étape obligatoire : ajoutez votre compte bancaire'}</div>
+          <p class="opacity-70 mt-1">${pending
+            ? 'Stripe vérifie automatiquement votre identité et votre compte (quelques minutes, parfois jusqu\'à 2 jours ouvrables). Vous pourrez publier dès la fin de la vérification.'
+            : 'C\'est le compte sur lequel vous recevez l\'argent de vos ventes. Vous le saisissez sur la page sécurisée de Stripe, qui vérifie automatiquement qu\'il est bien à votre nom. AkwaOne ne voit jamais vos coordonnées bancaires. En attendant, vous pouvez préparer vos annonces en brouillon.'}</p>
+        </div>
+        ${pending ? `<button onclick="loadPayoutState()" class="text-xs font-semibold border border-line bg-white rounded-full px-4 py-2">Actualiser</button>`
+          : `<button onclick="openPayoutFlow('connect-onboard')" class="bg-forest text-white text-sm font-bold rounded-full px-5 py-2.5 flex items-center gap-2"><i data-lucide="lock" class="w-4 h-4"></i> ${st.connected ? 'Reprendre' : 'Ajouter mon compte bancaire'}</button>`}
+      </div>
+    </div>`;
+  }
+  box.innerHTML = html;
+  box.classList.remove('hidden');
+  lucide.createIcons();
+}
+async function openPayoutFlow(action){
+  try{ const { url } = await payoutsApi(action); window.location.href = url; }
+  catch(err){ showToast(esc(err.message),'error'); }
+}
+
 async function addSellerItem(asDraft = false){
+  if(!asDraft && payoutBlocked() && !(editingItem && editingItem.active && !editingItem.draft)){ showToast("Ajoutez et faites vérifier votre compte bancaire avant de publier. Vous pouvez enregistrer l'annonce en brouillon.",'error'); return; }
   const f = readItemForm();
   if(!f.name || !(f.price > 0) || f.price>100000){ showToast('Merci de renseigner un nom et un prix valide.','error'); return; }
   if(f.shipping<0 || f.shipping>500){ showToast('Frais de livraison entre 0 et 500 $.','error'); return; }
@@ -757,7 +843,7 @@ async function addSellerItem(asDraft = false){
       ({ error } = await sb.from('listings').insert(row));
     }
     if(error && /shipping_cad/.test(error.message)){ delete row.shipping_cad; ({ error } = await sb.from('listings').insert(row)); } // migration 0016 absente
-    if(error){ showToast("L'annonce n'a pas pu être enregistrée. Réessayez dans un instant.",'error'); return; }
+    if(error){ showToast(listingError(error, "L'annonce n'a pas pu être enregistrée. Réessayez dans un instant."),'error'); return; }
     await Promise.all([loadSellerData(), loadRemoteListings()]);
   }
   resetListingPhotos();
@@ -792,7 +878,7 @@ async function saveEditedItem(item, f, photos, asDraft = false){
       ({ error } = await sb.from('listings').update(row).eq('id', item.id).eq('seller_id', sellerUserId));
     }
     if(error && /shipping_cad/.test(error.message)){ delete row.shipping_cad; ({ error } = await sb.from('listings').update(row).eq('id', item.id).eq('seller_id', sellerUserId)); }
-    if(error){ showToast("L'annonce n'a pas pu être modifiée. Réessayez dans un instant.",'error'); return; }
+    if(error){ showToast(listingError(error, "L'annonce n'a pas pu être modifiée. Réessayez dans un instant."),'error'); return; }
     await Promise.all([loadSellerData(), loadRemoteListings()]);
   }
   toggleAddItemForm();
@@ -801,13 +887,14 @@ async function saveEditedItem(item, f, photos, asDraft = false){
 }
 // Publication directe d'un brouillon depuis la liste.
 async function publishDraft(i){
+  if(payoutBlocked()){ showToast('Ajoutez et faites vérifier votre compte bancaire avant de publier.','error'); return; }
   const item = getSellerCatalog()[i];
   if(!item) return;
   if(IS_DEMO){
     const catalog = getSellerCatalog(); catalog[i] = { ...catalog[i], draft:false, active:true }; setSellerCatalog(catalog);
   } else {
     const { error } = await sb.from('listings').update({ draft:false, active:true }).eq('id', item.id).eq('seller_id', sellerUserId);
-    if(error){ showToast("Le brouillon n'a pas pu être publié.",'error'); return; }
+    if(error){ showToast(listingError(error, "Le brouillon n'a pas pu être publié."),'error'); return; }
     await Promise.all([loadSellerData(), loadRemoteListings()]);
   }
   renderSellerView();
@@ -975,6 +1062,8 @@ document.addEventListener('akwaone:listings', ()=>{ if(role==='admin') renderAdm
 let adminData = null;
 const AUDIT_LABELS = {
   suspend_seller:'Vendeur suspendu', reactivate_seller:'Vendeur réactivé',
+  application_approved:'Boutique approuvée', application_rejected:'Demande de boutique refusée',
+  city_added:'Ville ajoutée', city_updated:'Ville modifiée', city_deleted:'Ville retirée',
   report_approved:'Signalement classé (contenu conservé)', report_removed:'Contenu retiré',
   boutique_delivered:'Commande Boutique livrée',
   promo_created:'Code promo créé', promo_enabled:'Code promo réactivé', promo_disabled:'Code promo désactivé',
@@ -1003,9 +1092,11 @@ function renderAdminReal(){
   document.getElementById('adminGMV').textContent = fmt(d.stats.totalSales);
   document.getElementById('adminSellerCount').textContent = d.stats.activeSellers;
   document.getElementById('adminCommission').textContent = fmt(d.stats.commissions);
-  document.getElementById('adminTodoLabel').textContent = 'À TRAITER';
-  document.getElementById('adminTodo').textContent = `${d.stats.openDisputes} litige${d.stats.openDisputes>1?'s':''} • ${d.stats.pendingReports} signalement${d.stats.pendingReports>1?'s':''}`;
-  document.getElementById('adminTodoSub').textContent = 'Paiements bloqués tant que les litiges ne sont pas tranchés';
+  const apps = d.applications || [];
+  document.getElementById('adminTodo').textContent = `${apps.length} demande${apps.length>1?'s':''} • ${d.stats.openDisputes} litige${d.stats.openDisputes>1?'s':''} • ${d.stats.pendingReports} signalement${d.stats.pendingReports>1?'s':''}`;
+  document.getElementById('adminTodoSub').textContent = 'Demandes de boutique, litiges et signalements';
+  renderAdminApplications();
+  renderAdminCities();
   document.getElementById('adminSellerSearch').classList.remove('hidden');
   renderAdminSellers();
 
@@ -1075,12 +1166,92 @@ function renderAdminSellers(){
           <div class="font-semibold text-sm truncate">${esc(s.shop || s.name || s.email || 'Vendeur')}${s.official?' <span class="text-[10px] font-bold bg-gold px-1.5 py-0.5 rounded-full align-middle">BOUTIQUE AKWAONE</span>':''}</div>
           <div class="text-xs opacity-60 truncate">${esc([s.shop && s.name ? s.name : '', s.email, s.city].filter(Boolean).join(' • '))}</div>
           <div class="text-xs opacity-60">${s.official?'Boutique officielle':`Formule ${PLAN_LABELS[s.plan]||s.plan}`} • ${s.listings} annonce${s.listings>1?'s':''} active${s.listings>1?'s':''} • inscrit le ${esc(dateFr(s.createdAt))}</div>
+          ${s.official ? '' : `<div class="text-xs mt-1 flex items-center gap-1 ${s.bank==='verified'?'text-forest':'text-amber-700'}"><i data-lucide="landmark" class="w-3.5 h-3.5"></i> ${s.bank==='verified'?'Compte bancaire vérifié':s.bank==='pending'?'Compte bancaire en vérification':'Compte bancaire non ajouté'}</div>`}
         </div>
         <span class="text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${s.status==='suspended'?'bg-red-600 text-white':'bg-forest text-white'}">${s.status==='suspended'?'suspendu':'actif'}</span>
       </div>
       ${s.status==='suspended' && s.note ? `<div class="text-xs text-red-700 bg-red-50 rounded-lg p-2 mt-2">Motif : ${esc(s.note)}${s.statusAt?` (le ${esc(dateFr(s.statusAt))})`:''}</div>` : ''}
       ${s.official ? '' : `<button onclick="adminSetSellerStatus('${esc(s.id)}','${s.status==='suspended'?'active':'suspended'}')" class="text-xs underline opacity-70 mt-2">${s.status==='suspended'?'Réactiver le vendeur':'Suspendre le vendeur'}</button>`}
     </div>`).join('') : emptyBox(q ? 'Aucun vendeur ne correspond.' : 'Aucun compte vendeur pour le moment.');
+}
+
+function renderAdminApplications(){
+  const apps = (adminData && adminData.applications) || [];
+  const card = document.getElementById('candidatures');
+  card.classList.remove('hidden');
+  document.getElementById('adminAppCount').textContent = apps.length || '';
+  if(location.hash==='#candidatures' && !card.dataset.scrolled){ card.dataset.scrolled = '1'; setTimeout(()=>card.scrollIntoView({ behavior:'smooth' }), 100); }
+  document.getElementById('adminApplications').innerHTML = apps.length ? apps.map(a=>`
+    <div class="border border-line rounded-xl p-4">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <div class="font-semibold text-sm truncate">${esc(a.shop)}</div>
+          <div class="text-xs opacity-60 truncate">${esc([a.email, a.city, a.category].filter(Boolean).join(' • '))}</div>
+        </div>
+        <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sand shrink-0">${esc(PLAN_LABELS[a.plan]||a.plan)}</span>
+      </div>
+      <div class="text-xs bg-sand rounded-lg p-2 mt-2" style="white-space:pre-wrap;word-break:break-word">${esc(a.description)}</div>
+      <div class="text-[11px] opacity-50 mt-1">Reçue le ${esc(dateFr(a.createdAt))}</div>
+      <div class="flex flex-wrap gap-2 mt-3">
+        <button onclick="adminDecideApplication('${esc(a.id)}','approved')" class="text-xs font-bold bg-forest text-white px-3 py-1.5 rounded-full flex items-center gap-1"><i data-lucide="check" class="w-3.5 h-3.5"></i> Approuver</button>
+        <button onclick="adminDecideApplication('${esc(a.id)}','rejected')" class="text-xs font-semibold border border-line px-3 py-1.5 rounded-full">Refuser</button>
+      </div>
+    </div>`).join('') : `<div class="md:col-span-2">${emptyBox('Aucune demande de boutique en attente.')}</div>`;
+  lucide.createIcons();
+}
+async function adminDecideApplication(id, decision){
+  const a = ((adminData && adminData.applications) || []).find(x=>x.id===id);
+  const name = a ? a.shop : 'cette boutique';
+  let note = '';
+  if(decision==='rejected'){
+    note = await promptDialog({ title:`Refuser ${name} ?`, message:'Le candidat reçoit ce motif par courriel et peut renvoyer une demande corrigée.', placeholder:'Motif du refus', confirmLabel:'Refuser', danger:true, icon:'x-circle' });
+    if(!note) return;
+  } else if(!await confirmDialog({ title:`Approuver ${name} ?`, message:'Le compte devient vendeur. Il devra encore ajouter son compte bancaire, vérifié par Stripe, avant de publier.', confirmLabel:'Approuver', icon:'badge-check' })) return;
+  try{
+    await moderationApi('seller-application', { id, decision, note });
+    showToast(decision==='approved' ? 'Boutique approuvée : le vendeur est prévenu par courriel.' : 'Demande refusée : le candidat est prévenu par courriel.','success');
+    await loadAdminData();
+  }catch(err){ showToast(esc(err.message),'error'); }
+}
+
+function renderAdminCities(){
+  const list = (adminData && adminData.cities) || [];
+  document.getElementById('adminCitiesCard').classList.remove('hidden');
+  document.getElementById('adminCities').innerHTML = list.length ? list.map(c=>`
+    <div class="flex flex-wrap items-center justify-between gap-2 border border-line rounded-xl px-3 py-2">
+      <div class="text-sm"><span class="font-semibold">${esc(c.name)}</span><span class="opacity-50">, ${esc(c.province||'NB')}</span></div>
+      <div class="flex items-center gap-2">
+        <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${c.status==='active'?'bg-forest text-white':'bg-gold/30 text-[#7A5A00]'}">${c.status==='active'?'ouverte':'bientôt'}</span>
+        <button onclick="adminCityStatus(this.dataset.name, '${c.status==='active'?'soon':'active'}')" data-name="${esc(c.name)}" class="text-xs underline opacity-70">${c.status==='active'?'Passer en « bientôt »':'Ouvrir la ville'}</button>
+        <button onclick="adminDeleteCity(this.dataset.name)" data-name="${esc(c.name)}" aria-label="Retirer ${esc(c.name)}" class="w-7 h-7 rounded-full hover:bg-sand flex items-center justify-center"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+      </div>
+    </div>`).join('') : emptyBox('Aucune ville. Exécutez la migration 0018 dans Supabase.');
+  lucide.createIcons();
+}
+async function adminAddCity(e){
+  e.preventDefault();
+  const name = document.getElementById('newCityName').value.trim();
+  const status = document.getElementById('newCityStatus').value;
+  try{
+    await moderationApi('city-save', { name, status, province: document.getElementById('newCityProvince').value });
+    document.getElementById('newCityName').value = '';
+    showToast(status==='soon' ? `${esc(name)} ajoutée en « bientôt disponible ».` : `${esc(name)} est ouverte.`,'success');
+    await loadAdminData(); loadCities();
+  }catch(err){ showToast(esc(err.message),'error'); }
+}
+async function adminCityStatus(name, status){
+  const c = ((adminData && adminData.cities) || []).find(x=>x.name===name) || {};
+  if(status==='soon' && !await confirmDialog({ title:`Repasser ${name} en « bientôt » ?`, message:'Elle ne pourra plus être choisie par les acheteurs et les nouveaux vendeurs. Les annonces existantes restent en ligne.', confirmLabel:'Confirmer', icon:'map-pin' })) return;
+  try{
+    await moderationApi('city-save', { oldName: name, name, status, province: c.province, position: c.position });
+    showToast(status==='active' ? `${esc(name)} est ouverte.` : `${esc(name)} est annoncée bientôt.`,'success');
+    await loadAdminData(); loadCities();
+  }catch(err){ showToast(esc(err.message),'error'); }
+}
+async function adminDeleteCity(name){
+  if(!await confirmDialog({ title:`Retirer ${name} ?`, message:'La ville disparaît des choix du site. Les annonces existantes restent en ligne, sans ville affichée.', confirmLabel:'Retirer', danger:true, icon:'trash-2' })) return;
+  try{ await moderationApi('city-delete', { name }); showToast('Ville retirée.','info'); await loadAdminData(); loadCities(); }
+  catch(err){ showToast(esc(err.message),'error'); }
 }
 
 async function adminSetSellerStatus(id, status){
@@ -1268,7 +1439,12 @@ authReady.then(({ profile })=>{
   const wanted = localStorage.getItem('akwaone_role') || 'buyer';
   role = isRoleAllowed(wanted, serverRole) ? wanted : 'buyer';
   sellerUserId = profile ? profile.id : null;
-  if(role==='seller'){ renderSellerView(); loadSellerData(); }
+  if(role==='seller'){
+    renderSellerView();
+    loadSellerData().then(loadPayoutState);
+    const back = new URLSearchParams(location.search).get('versements');
+    if(back){ history.replaceState(null, '', location.pathname); if(back==='ok') showToast('Merci : Stripe vérifie vos informations. Cette carte se met à jour dès la fin de la vérification.','info'); }
+  }
   else if(role==='admin') renderAdminView();
   else document.getElementById('buyerView').classList.remove('hidden');
 });

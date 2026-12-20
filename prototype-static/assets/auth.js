@@ -139,6 +139,16 @@ async function loadRemoteListings(){
 }
 loadRemoteListings();
 
+// Villes ouvertes et villes « bientôt disponibles » (table cities, migration 0018).
+async function loadCities(){
+  if(!sb) return;
+  try{
+    const { data, error } = await sb.from('cities').select('name, status, position').order('position').order('name');
+    if(!error && data) applyCities(data);
+  }catch(e){}
+}
+loadCities();
+
 // La cloche du site réel : commandes de l'acheteur, nouvelles commandes du vendeur et décisions de litige, lues dans Supabase.
 async function syncServerNotifications(profile){
   try{

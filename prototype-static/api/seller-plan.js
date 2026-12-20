@@ -1,5 +1,5 @@
 const { IS_DEMO, stripeRequest, siteOrigin, readJson, send } = require('./_stripe');
-const { requireUser } = require('./_supabase');
+const { requireUser, supabaseRest } = require('./_supabase');
 const { SELLER_PLANS, retrievePlanSession, isPlanSession, recordSellerPlan } = require('./_seller-plans');
 
 // POST : ouvre un abonnement annuel Stripe. GET ?session_id= : vérifie le paiement au retour et active la formule.
@@ -20,6 +20,11 @@ async function startSubscription(req, res) {
   const planKey = String(body.plan || '');
   const plan = SELLER_PLANS[planKey];
   if (!plan) return send(res, 400, { error: 'Formule inconnue' });
+  // Une formule payante ne se prend qu'une fois la boutique approuvée par l'équipe.
+  if (user) {
+    const [p] = await supabaseRest('GET', `profiles?id=eq.${user.id}&select=role`);
+    if (!p || (p.role !== 'seller' && p.role !== 'admin')) return send(res, 403, { error: 'Envoyez d\'abord votre demande de boutique : vous pourrez choisir Pro ou Premium dès qu\'elle est approuvée.' });
+  }
   const shop = String(body.shopName || '').trim().slice(0, 80);
   const origin = siteOrigin(req);
   const metadata = { kind: 'seller_plan', plan: planKey, shop, app_mode: IS_DEMO ? 'demo' : 'real', buyer_id: user ? user.id : undefined };

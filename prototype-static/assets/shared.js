@@ -544,9 +544,31 @@ function orderTotal(o){
   return typeof o.total==='number' ? o.total : o.price;
 }
 
-// Villes desservies (Nouveau-Brunswick). Aucune ville n'est choisie d'office : Bathurst est le premier choix proposé.
+// Villes desservies (Nouveau-Brunswick). Aucune ville n'est choisie d'office.
+// Site réel : la liste vient de la table cities (gérée dans le tableau de bord admin), gardée en cache pour l'affichage immédiat.
+// CITIES_SOON : villes annoncées « bientôt disponibles », visibles mais pas encore sélectionnables.
 const CITIES = ['Bathurst','Moncton','Shippagan','Tracadie'];
+const CITIES_SOON = [];
 const CITY_PROVINCE = 'NB';
+function applyCities(rows, fromCache){
+  const active = (rows||[]).filter(c=>c && c.status==='active').map(c=>String(c.name));
+  if(!active.length) return;
+  const soon = (rows||[]).filter(c=>c && c.status==='soon').map(c=>String(c.name));
+  CITIES.splice(0, CITIES.length, ...active);
+  CITIES_SOON.splice(0, CITIES_SOON.length, ...soon);
+  if(fromCache) return;
+  try{ localStorage.setItem('akwaone_cities', JSON.stringify(rows.map(c=>({name:c.name, status:c.status})))); }catch(e){}
+  const label = document.getElementById('deliverCityLabel');
+  if(label) label.textContent = deliverCityLabel();
+  document.dispatchEvent(new CustomEvent('akwaone:cities'));
+}
+if(!IS_DEMO){ try{ applyCities(JSON.parse(localStorage.getItem('akwaone_cities') || '[]'), true); }catch(e){} }
+// Options d'un <select> de ville : villes ouvertes, puis villes à venir (désactivées).
+function cityOptionsHtml(selected, withProvince){
+  const e = escapeHtmlGlobal;
+  return CITIES.map(c=>`<option value="${e(c)}" ${c===selected?'selected':''}>${e(c)}${withProvince?`, ${CITY_PROVINCE}`:''}</option>`).join('')
+    + CITIES_SOON.map(c=>`<option disabled>${e(c)} (bientôt)</option>`).join('');
+}
 
 function getDeliverCity(){
   let c = '';
@@ -573,7 +595,8 @@ function toggleDeliverMenu(){
   if(menu.classList.contains('hidden')){
     const current = getDeliverCity();
     menu.innerHTML = `<div class="px-3 pt-1 pb-2 text-[11px] font-bold tracking-widest opacity-50 text-ink">NOUVEAU-BRUNSWICK (NB)</div>`
-      + CITIES.map(c=>`<button onclick="setDeliverCity('${c}')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-sand text-ink text-sm flex items-center justify-between">${c}${c===current?'<span class="text-forest font-bold">✓</span>':''}</button>`).join('');
+      + CITIES.map(c=>`<button onclick="setDeliverCity(this.dataset.city)" data-city="${escapeHtmlGlobal(c)}" class="w-full text-left px-3 py-2 rounded-lg hover:bg-sand text-ink text-sm flex items-center justify-between">${escapeHtmlGlobal(c)}${c===current?'<span class="text-forest font-bold">✓</span>':''}</button>`).join('')
+      + CITIES_SOON.map(c=>`<div class="w-full px-3 py-2 text-ink/50 text-sm flex items-center justify-between cursor-default">${escapeHtmlGlobal(c)}<span class="text-[10px] font-bold tracking-wide bg-gold/30 text-[#7A5A00] rounded-full px-2 py-0.5">BIENTÔT</span></div>`).join('');
   }
   menu.classList.toggle('hidden');
 }
@@ -956,7 +979,7 @@ function togglePrefsMenu(){
   const field = 'width:100%;margin-top:4px;border:1px solid #E5E5E5;border-radius:12px;padding:10px 12px;background:#fff;color:#131A17';
   menu.innerHTML = `<div class="p-2 space-y-3 text-ink text-sm">
     <label class="block"><span class="text-xs font-bold tracking-widest opacity-60">LANGUE</span><select style="${field}" onchange="setLang(this.value)">${lang ? lang.innerHTML : ''}</select></label>
-    <label class="block"><span class="text-xs font-bold tracking-widest opacity-60">LIVRER À</span><select style="${field}" onchange="setDeliverCity(this.value)">${getDeliverCity() ? '' : '<option value="" selected disabled>Choisir une ville</option>'}${CITIES.map(c=>`<option value="${c}" ${c===getDeliverCity()?'selected':''}>${c}, ${CITY_PROVINCE}</option>`).join('')}</select></label>
+    <label class="block"><span class="text-xs font-bold tracking-widest opacity-60">LIVRER À</span><select style="${field}" onchange="setDeliverCity(this.value)">${getDeliverCity() ? '' : '<option value="" selected disabled>Choisir une ville</option>'}${cityOptionsHtml(getDeliverCity(), true)}</select></label>
   </div>`;
   const selects = menu.querySelectorAll('select');
   if(lang) selects[0].value = lang.value;

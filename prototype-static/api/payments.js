@@ -16,7 +16,7 @@ module.exports = async (req, res) => {
       case 'add-method': return send(res, 200, await addMethod(user, origin));
       case 'confirm-method': return send(res, 200, await confirmMethod(user, String(body.sessionId || '')));
       case 'remove-method': return send(res, 200, await removeMethod(user, String(body.id || '')));
-      case 'connect-onboard': return send(res, 200, await connectOnboard(user, origin));
+      case 'connect-onboard': return send(res, 200, await connectOnboard(user, origin, String(body.from || '')));
       case 'connect-dashboard': return send(res, 200, await connectDashboard(user));
       default: return send(res, 400, { error: 'Action inconnue' });
     }
@@ -64,10 +64,19 @@ async function status(user) {
     const bank = a.external_accounts && a.external_accounts.data && a.external_accounts.data[0];
     out.payouts = {
       connected: true, detailsSubmitted: !!a.details_submitted, payoutsEnabled: !!a.payouts_enabled,
+      // Stripe vérifie l'identité et le compte bancaire ; tant qu'il manque une information, les versements restent bloqués.
+      missing: ((a.requirements && a.requirements.currently_due) || []).length,
       bank: bank ? { name: bank.bank_name || null, last4: bank.last4 || null, currency: bank.currency || null } : null,
     };
+    await recordPayoutStatus(acct.stripe_account_id, !!a.payouts_enabled);
   }
   return out;
+}
+
+// Copie en base de l'état vérifié par Stripe : la base refuse la publication d'une annonce sans compte vérifié.
+async function recordPayoutStatus(accountId, enabled) {
+  await supabaseRest('PATCH', `payment_accounts?stripe_account_id=eq.${encodeURIComponent(accountId)}`,
+    { payouts_enabled: enabled, payouts_checked_at: new Date().toISOString() }, { Prefer: 'return=minimal' }).catch(() => {});
 }
 
 async function addMethod(user, origin) {
@@ -101,7 +110,8 @@ async function removeMethod(user, id) {
   return { ok: true };
 }
 
-async function connectOnboard(user, origin) {
+async function connectOnboard(user, origin, from) {
+  const back = from === 'tableau-de-bord.html' ? 'tableau-de-bord.html' : 'profil.html';
   const role = await userRole(user.id);
   if (role !== 'seller' && role !== 'admin') throw fail('Réservé aux comptes vendeurs.', 403);
   const acct = await getAccount(user.id);
@@ -117,8 +127,8 @@ async function connectOnboard(user, origin) {
   }
   const link = await stripeRequest('POST', '/account_links', {
     account: accountId, type: 'account_onboarding',
-    refresh_url: `${origin}/profil.html?versements=reprendre#paiements`,
-    return_url: `${origin}/profil.html?versements=ok#paiements`,
+    refresh_url: `${origin}/${back}?versements=reprendre${back === 'profil.html' ? '#paiements' : ''}`,
+    return_url: `${origin}/${back}?versements=ok${back === 'profil.html' ? '#paiements' : ''}`,
   });
   return { url: link.url };
 }
@@ -130,3 +140,5 @@ async function connectDashboard(user) {
   const link = await stripeRequest('POST', `/accounts/${acct.stripe_account_id}/login_links`);
   return { url: link.url };
 }
+
+module.exports.recordPayoutStatus = recordPayoutStatus;

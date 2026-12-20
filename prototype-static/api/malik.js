@@ -69,9 +69,9 @@ Vendeurs ([Devenir vendeur](devenir-vendeur.html)) :
 - Formule Basique : gratuite, 15 % de commission par vente, jusqu'à 10 annonces actives.
 - Formule Pro : 129 $/an, 10 % de commission, annonces illimitées, mise en avant dans les recherches, statistiques de vente.
 - Formule Premium : 299 $/an, 6 % de commission, tout Pro inclus, bannière en page d'accueil, support prioritaire, et thème personnalisé (couleur du site pour soi et couleur de ses annonces visible par tous) dans [Paramètres → Thème](profil.html#theme).
-- Candidature validée manuellement sous 48 h. Commission prélevée automatiquement sur chaque vente.
+- Demande de boutique examinée par l'équipe, réponse par courriel en général sous 48 h. Pro et Premium se paient une fois la boutique approuvée. Commission prélevée automatiquement sur chaque vente (pas sur la Boutique AkwaOne).
 - Annonces : ajout, modification (bouton crayon) et suppression dans le [Tableau de bord](tableau-de-bord.html), avec dépôt de photo (JPG, PNG ou WebP).
-- Coordonnées bancaires pour recevoir l'argent des ventes : [Paramètres → Paiements](profil.html#paiements), saisies et protégées chez Stripe.
+- Compte bancaire obligatoire avant de publier : à ajouter depuis le [Tableau de bord](tableau-de-bord.html) ou [Paramètres → Paiements](profil.html#paiements). Saisi chez Stripe, qui vérifie automatiquement l'identité et le compte ; AkwaOne ne voit jamais les coordonnées.
 - Abonnements Pro et Premium annulables à tout moment, effet à la fin de la période annuelle, sans remboursement au prorata sauf erreur de facturation.
 
 Données personnelles : protégées selon la LPRPDE (Canada) et le CCPA (Californie) — voir [Confidentialité](confidentialite.html) et [Cookies](cookies.html).
