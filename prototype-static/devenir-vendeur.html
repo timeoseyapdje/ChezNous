@@ -330,7 +330,7 @@ async function handlePlanReturn(){
 }
 authReady.then(handlePlanReturn);
 
-// Candidature : site réel → envoyée au serveur (api/seller-apply), l'équipe est prévenue et l'approuve dans l'admin.
+// Candidature : site réel → envoyée au serveur (api/seller-plan?action=apply), l'équipe est prévenue et l'approuve dans l'admin.
 // Démo → boutique activée tout de suite dans le navigateur.
 let applyState = { role: 'buyer', application: null };
 const PLAN_NAMES = { basique:'Basique', pro:'Pro', premium:'Premium' };
@@ -379,7 +379,7 @@ function renderApplyStatus(){
 async function loadApplyState(){
   if(IS_DEMO || !isLoggedIn()) return;
   try{
-    const res = await fetch('api/seller-apply', { headers: await authHeaders() });
+    const res = await fetch('api/seller-plan?action=apply', { headers: await authHeaders() });
     const data = await res.json().catch(()=>({}));
     if(res.ok){ applyState = data; renderApplyStatus(); }
   }catch(e){}
@@ -414,7 +414,7 @@ async function submitApply(e){
   const btn = e.submitter || document.querySelector('#applyForm button[type=submit]');
   if(btn) btn.disabled = true;
   try{
-    const res = await fetch('api/seller-apply', {
+    const res = await fetch('api/seller-plan?action=apply', {
       method:'POST', headers:{'Content-Type':'application/json', ...(await authHeaders())},
       body: JSON.stringify({ shopName: shop, city, category: document.getElementById('applyCat').value, description: desc, plan })
     });

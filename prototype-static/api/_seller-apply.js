@@ -2,7 +2,7 @@ const { IS_DEMO, readJson, send } = require('./_stripe');
 const { supabaseRest, requireUser } = require('./_supabase');
 const email = require('./_email');
 
-// Candidature vendeur.
+// Candidature vendeur, servie par api/seller-plan?action=apply (limite de 12 fonctions Vercel).
 // GET  : état de la dernière candidature du membre connecté.
 // POST : dépose une candidature (en attente) et prévient l'équipe par courriel (aide@akwaone.ca).
 // Le rôle vendeur n'est donné qu'à l'approbation par un admin (api/moderation.js, action seller-application).

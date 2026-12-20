@@ -1,9 +1,12 @@
 const { IS_DEMO, stripeRequest, siteOrigin, readJson, send } = require('./_stripe');
 const { requireUser, supabaseRest } = require('./_supabase');
 const { SELLER_PLANS, retrievePlanSession, isPlanSession, recordSellerPlan } = require('./_seller-plans');
+const sellerApply = require('./_seller-apply');
 
 // POST : ouvre un abonnement annuel Stripe. GET ?session_id= : vérifie le paiement au retour et active la formule.
+// ?action=apply : candidature vendeur (voir _seller-apply.js).
 module.exports = async (req, res) => {
+  if (new URL(req.url, 'http://x').searchParams.get('action') === 'apply') return sellerApply(req, res);
   try {
     if (req.method === 'POST') return await startSubscription(req, res);
     if (req.method === 'GET') return await confirmSubscription(req, res);
