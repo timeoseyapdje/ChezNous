@@ -6,7 +6,7 @@ const email = require('./_email');
 // Modération et espace administrateur (cahier des charges 3.5 et 3.8).
 // POST { action, ... }
 //  Membres connectés : report, open-dispute, seller-evidence, review
-//  Administrateurs   : admin-overview, set-seller-status, resolve-report, resolve-dispute, promo-list, promo-create, promo-toggle
+//  Administrateurs   : admin-overview, set-seller-status, seller-application, city-save, city-delete, resolve-report, resolve-dispute, promo-list, promo-create, promo-toggle
 //  Admin ou compte Boutique AkwaOne : boutique-deliver (confirmer la livraison d'une commande de la Boutique)
 
 const SUPABASE_URL = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/$/, '');
@@ -35,6 +35,9 @@ module.exports = async (req, res) => {
       case 'resolve-report': await requireAdmin(user); return send(res, 200, await resolveReport(user, body));
       case 'resolve-dispute': await requireAdmin(user); return send(res, 200, await resolveDispute(user, body));
       case 'report-thread': await requireAdmin(user); return send(res, 200, await reportThread(body));
+      case 'seller-application': await requireAdmin(user); return send(res, 200, await decideApplication(user, body));
+      case 'city-save': await requireAdmin(user); return send(res, 200, await citySave(user, body));
+      case 'city-delete': await requireAdmin(user); return send(res, 200, await cityDelete(user, body));
       case 'promo-list': await requireAdmin(user); return send(res, 200, await promoList());
       case 'promo-create': await requireAdmin(user); return send(res, 200, await promoCreate(user, body));
       case 'promo-toggle': await requireAdmin(user); return send(res, 200, await promoToggle(user, body));
@@ -201,7 +204,7 @@ async function authUsers() {
 }
 
 async function overview() {
-  const [orders, sellers, plans, officials, listings, reports, disputes, auditLog, emails] = await Promise.all([
+  const [orders, sellers, plans, officials, listings, reports, disputes, auditLog, emails, applications, cities, bankRows] = await Promise.all([
     supabaseRest('GET', 'orders?select=order_number,buyer_id,seller_id,seller_name,items,slot,subtotal_cad,fees_cad,amount_cad,status,escrow_status,channel,payout_status,payout_amount_cad,payout_error,paid_at&order=order_number.desc&limit=20000'),
     supabaseRest('GET', 'profiles?role=eq.seller&select=id,full_name,city,seller_status,seller_status_note,seller_status_at,created_at&order=created_at.desc&limit=2000'),
     supabaseRest('GET', 'seller_plans?select=seller_id,plan,shop_name,status'),
@@ -211,7 +214,12 @@ async function overview() {
     supabaseRest('GET', 'disputes?status=eq.open&select=id,order_number,buyer_id,seller_id,buyer_evidence,seller_evidence,created_at&order=created_at.asc&limit=200'),
     supabaseRest('GET', 'admin_audit?select=action,target_type,target_id,note,created_at&order=created_at.desc&limit=30'),
     authUsers(),
+    supabaseRest('GET', 'seller_applications?status=eq.pending&select=id,user_id,shop_name,city,category,description,plan,created_at&order=created_at.asc&limit=200').catch(() => []),
+    supabaseRest('GET', 'cities?select=name,province,status,position&order=position.asc,name.asc').catch(() => []),
+    supabaseRest('GET', 'payment_accounts?stripe_account_id=not.is.null&select=user_id,payouts_enabled').catch(() => []),
   ]);
+  const bankOk = new Set((bankRows || []).filter((b) => b.payouts_enabled).map((b) => b.user_id));
+  const bankStarted = new Set((bankRows || []).map((b) => b.user_id));
   const planOf = Object.fromEntries((plans || []).map((p) => [p.seller_id, p]));
   const official = new Set((officials || []).map((o) => o.seller_id));
   const listingCount = {};
@@ -242,6 +250,7 @@ async function overview() {
       id: s.id, name: s.full_name || '', email: emails[s.id] || '', city: s.city || '',
       shop: (planOf[s.id] && planOf[s.id].shop_name) || '', plan: (planOf[s.id] && planOf[s.id].status === 'active' && planOf[s.id].plan) || 'basique',
       official: official.has(s.id), listings: listingCount[s.id] || 0,
+      bank: bankOk.has(s.id) ? 'verified' : bankStarted.has(s.id) ? 'pending' : 'missing',
       status: s.seller_status, note: s.seller_status_note || '', statusAt: s.seller_status_at, createdAt: s.created_at,
     })),
     reports: (reports || []).map((r) => ({ id: r.id, type: r.target_type, targetId: r.target_id, reason: r.reason, excerpt: r.excerpt || '', createdAt: r.created_at, reporter: emails[r.reporter_id] || '' })),
@@ -254,6 +263,11 @@ async function overview() {
       };
     }),
     audit: auditLog || [],
+    applications: (applications || []).map((a) => ({
+      id: a.id, shop: a.shop_name, city: a.city, category: a.category || '', description: a.description, plan: a.plan,
+      email: emails[a.user_id] || '', createdAt: a.created_at,
+    })),
+    cities: cities || [],
     // Commandes de la Boutique à livrer (la libération du paiement est faite par l'administration).
     boutiqueOrders: (orders || []).filter((o) => o.channel === 'boutique' && o.status === 'confirmee' && o.escrow_status === 'retenu').slice(0, 100).map((o) => ({
       orderNumber: o.order_number, buyer: emails[o.buyer_id] || '', amount: Number(o.amount_cad || 0), paidAt: o.paid_at,
@@ -278,6 +292,71 @@ async function setSellerStatus(admin, body) {
   }, { Prefer: 'return=representation' });
   if (!rows || !rows.length) throw fail('Vendeur introuvable', 404);
   await audit(admin.id, status === 'suspended' ? 'suspend_seller' : 'reactivate_seller', 'seller', id, note);
+  return { ok: true };
+}
+
+// ----- Candidatures vendeur -----
+async function decideApplication(admin, body) {
+  const id = String(body.id || '');
+  const approve = body.decision === 'approved';
+  if (!UUID.test(id) || !['approved', 'rejected'].includes(body.decision)) throw fail('Demande invalide');
+  const note = text(body.note, 500);
+  if (!approve && note.length < 3) throw fail('Indiquez au candidat la raison du refus.');
+  const [app] = await supabaseRest('GET', `seller_applications?id=eq.${id}&status=eq.pending&select=id,user_id,shop_name,city,plan`);
+  if (!app) throw fail('Cette demande a déjà été traitée.', 409);
+
+  if (approve) {
+    // Le rôle n'est donné que par le serveur (clé service_role) : un acheteur passe vendeur, un admin garde son rôle.
+    await supabaseRest('PATCH', `profiles?id=eq.${app.user_id}&role=eq.buyer`, { role: 'seller' }, { Prefer: 'return=minimal' });
+    await supabaseRest('PATCH', `profiles?id=eq.${app.user_id}`, {
+      seller_status: 'active', seller_status_note: null, seller_status_at: new Date().toISOString(), city: app.city,
+    }, { Prefer: 'return=minimal' });
+    // Nom de la boutique : gardé sur la ligne de formule (Basique tant qu'aucun abonnement payé ne la remplace).
+    const [plan] = await supabaseRest('GET', `seller_plans?seller_id=eq.${app.user_id}&select=seller_id`);
+    if (plan) await supabaseRest('PATCH', `seller_plans?seller_id=eq.${app.user_id}`, { shop_name: app.shop_name }, { Prefer: 'return=minimal' });
+    else await supabaseRest('POST', 'seller_plans', { seller_id: app.user_id, plan: 'basique', shop_name: app.shop_name, status: 'active' }, { Prefer: 'return=minimal' });
+  }
+  await supabaseRest('PATCH', `seller_applications?id=eq.${id}`, {
+    status: approve ? 'approved' : 'rejected', decision_note: note || null, decided_by: admin.id, decided_at: new Date().toISOString(),
+  }, { Prefer: 'return=minimal' });
+  await audit(admin.id, approve ? 'application_approved' : 'application_rejected', 'seller', app.user_id, `${app.shop_name}${note ? ` — ${note}` : ''}`);
+  await email.sellerApplicationDecided(app.user_id, app, approve, note).catch(() => false);
+  return { ok: true };
+}
+
+// ----- Villes -----
+async function citySave(admin, body) {
+  const name = text(body.name, 60).replace(/\s+/g, ' ');
+  const oldName = text(body.oldName, 60);
+  const status = body.status === 'soon' ? 'soon' : 'active';
+  const province = (text(body.province, 4) || 'NB').toUpperCase();
+  if (name.length < 2 || !/^[\p{L}][\p{L}\s'’.-]*$/u.test(name)) throw fail('Nom de ville invalide.');
+  if (!/^[A-Z]{2,4}$/.test(province)) throw fail('Province invalide (ex. NB).');
+  const fields = { name, status, province };
+  if (Number.isFinite(Number(body.position))) fields.position = Math.max(0, Math.min(999, Math.round(Number(body.position))));
+  if (oldName) {
+    const rows = await supabaseRest('PATCH', `cities?name=eq.${enc(oldName)}`, fields, { Prefer: 'return=representation' });
+    if (!rows || !rows.length) throw fail('Ville introuvable', 404);
+  } else {
+    const [last] = await supabaseRest('GET', 'cities?select=position&order=position.desc&limit=1');
+    if (fields.position === undefined) fields.position = ((last && last.position) || 0) + 1;
+    const [exists] = await supabaseRest('GET', `cities?name=eq.${enc(name)}&select=name`);
+    if (exists) throw fail('Cette ville existe déjà.', 409);
+    await supabaseRest('POST', 'cities', fields, { Prefer: 'return=minimal' });
+  }
+  await audit(admin.id, oldName ? 'city_updated' : 'city_added', 'city', name, status === 'soon' ? 'bientôt disponible' : 'ouverte');
+  return { ok: true };
+}
+
+async function cityDelete(admin, body) {
+  const name = text(body.name, 60);
+  if (!name) throw fail('Demande invalide');
+  const [row] = await supabaseRest('GET', `cities?name=eq.${enc(name)}&select=status`);
+  if (!row) throw fail('Ville introuvable', 404);
+  const active = await supabaseRest('GET', 'cities?status=eq.active&select=name');
+  if (row.status === 'active' && (active || []).length <= 1) throw fail('Gardez au moins une ville ouverte.');
+  await supabaseRest('DELETE', `cities?name=eq.${enc(name)}`, undefined, { Prefer: 'return=minimal' });
+  await audit(admin.id, 'city_deleted', 'city', name);
   return { ok: true };
 }
 

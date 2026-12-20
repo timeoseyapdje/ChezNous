@@ -27,13 +27,13 @@
 <meta name="twitter:description" content="AkwaOne, la boutique en ligne et la marketplace multiculturelle du Nouveau-Brunswick (Bathurst, Moncton, Shippagan, Tracadie) : épicerie, mode, beauté, artisanat, cuisine maison et services. Prix en dollars canadiens.">
 <meta name="twitter:image" content="https://www.akwaone.ca/assets/logos/akwaone-og.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","name":"AkwaOne","url":"https://www.akwaone.ca/","logo":"https://www.akwaone.ca/assets/logos/akwaone-icone-1024.png","email":"aide@akwaone.ca","areaServed":"CA","description":"Many cultures, one market. Boutique en ligne et marketplace au Nouveau-Brunswick."},{"@type":"WebSite","name":"AkwaOne","url":"https://www.akwaone.ca/","inLanguage":"fr-CA","potentialAction":{"@type":"SearchAction","target":"https://www.akwaone.ca/marketplace.html?q={search_term_string}","query-input":"required name=search_term_string"}}]}</script>
-<link rel="stylesheet" href="assets/tailwind.css?v=20261217b">
+<link rel="stylesheet" href="assets/tailwind.css?v=20261219a">
 <script src="assets/lucide.min.js"></script>
-<script src="assets/i18n-en.js?v=20261217b"></script>
-<script src="assets/catalog.js?v=20261217b"></script>
-<script src="assets/shared.js?v=20261217b"></script>
+<script src="assets/i18n-en.js?v=20261219a"></script>
+<script src="assets/catalog.js?v=20261219a"></script>
+<script src="assets/shared.js?v=20261219a"></script>
 <script src="assets/vendor/supabase-2.45.4.js"></script>
-<script src="assets/auth.js?v=20261217b"></script>
+<script src="assets/auth.js?v=20261219a"></script>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 *{scroll-behavior:smooth}
@@ -150,6 +150,7 @@ body{background:#FFFFFF;color:#131A17}
       <div id="heroCarousel" class="relative min-h-[260px] sm:min-h-[300px] rounded-2xl overflow-hidden"></div>
       <div id="heroCarouselDots" class="flex justify-center gap-1.5 mt-3"></div>
     </div>
+    <div id="citiesStrip" class="mt-5 flex flex-wrap items-center gap-2 text-sm"></div>
 
   </div>
 </section>
@@ -321,6 +322,21 @@ let featured = getTopListings(4);
 
 function scrollToId(id){ document.getElementById(id).scrollIntoView({behavior:'smooth'}); }
 function toggleMobileMenu(){ document.getElementById('mobileMenu').classList.toggle('hidden'); }
+
+// Villes ouvertes (cliquables) et villes annoncées « bientôt », gérées dans le tableau de bord admin.
+function renderCitiesStrip(){
+  const box = document.getElementById('citiesStrip');
+  if(!box) return;
+  const e = escapeHtmlGlobal;
+  const current = getDeliverCity();
+  box.innerHTML = `<span class="text-xs font-bold tracking-widest opacity-50 mr-1">OUVERT À</span>`
+    + CITIES.map(c=>`<button onclick="setDeliverCity(this.dataset.city); renderCitiesStrip()" data-city="${e(c)}" class="px-3 py-1.5 rounded-full border text-sm font-medium ${c===current?'bg-forest text-white border-forest':'bg-white border-line hover:border-forest'}">${e(c)}</button>`).join('')
+    + (CITIES_SOON.length ? `<span class="text-xs font-bold tracking-widest opacity-50 ml-2 mr-1">BIENTÔT</span>`
+      + CITIES_SOON.map(c=>`<span class="px-3 py-1.5 rounded-full bg-gold/25 text-[#7A5A00] text-sm font-medium flex items-center gap-1"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i>${e(c)}</span>`).join('') : '');
+  lucide.createIcons({ nodes:[box] });
+}
+renderCitiesStrip();
+document.addEventListener('akwaone:cities', renderCitiesStrip);
 
 function goToMarketplace(){
   const q = document.getElementById('heroSearch').value;

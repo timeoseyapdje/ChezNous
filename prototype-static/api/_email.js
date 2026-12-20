@@ -180,7 +180,48 @@ async function newMessage(recipientId, senderName, preview) {
     { href: 'messagerie.html', label: 'Répondre' });
 }
 
+// ----- Candidatures vendeur -----
+const TEAM_EMAIL = process.env.TEAM_EMAIL || process.env.CONTACT_TO || 'aide@akwaone.ca';
+
+// Adresse du compte, sans condition de consentement : réservé aux réponses à une démarche du membre (candidature).
+async function accountEmail(userId) {
+  try {
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${userId}`, { headers: { apikey: key, Authorization: `Bearer ${key}` } });
+    if (!r.ok) return null;
+    return (await r.json()).email || null;
+  } catch (e) { return null; }
+}
+
+// Nouvelle candidature : courriel à l'équipe (aide@akwaone.ca), avec le lien vers le tableau de bord admin.
+async function sellerApplicationToTeam(app, applicantEmail) {
+  const row = (k, v) => `<tr><td style="padding:4px 12px 4px 0;color:#777">${k}</td><td style="padding:4px 0"><b>${escapeHtml(v)}</b></td></tr>`;
+  const html = layout('Nouvelle demande de compte vendeur', `
+    <p>Une personne demande à ouvrir une boutique sur AkwaOne. Elle attend votre approbation.</p>
+    <table style="font-size:14px;margin:12px 0">${row('Boutique', app.shop_name)}${row('Ville', app.city)}${row('Catégorie', app.category || '—')}${row('Formule', app.plan)}${row('Courriel', applicantEmail || '—')}</table>
+    <p style="background:#F6F1E7;border-radius:12px;padding:12px 16px;white-space:pre-wrap">${escapeHtml(app.description)}</p>`,
+    { href: 'tableau-de-bord.html#candidatures', label: 'Examiner la demande' });
+  return sendEmail(TEAM_EMAIL, `[Vendeur] Nouvelle demande : ${app.shop_name}`, html);
+}
+
+async function sellerApplicationDecided(userId, app, approved, note) {
+  const to = await accountEmail(userId);
+  if (!to) return false;
+  const html = approved
+    ? layout('Votre boutique est approuvée', `
+      <p>Bonne nouvelle : votre boutique <b>${escapeHtml(app.shop_name)}</b> est approuvée sur AkwaOne.</p>
+      <p>Dernière étape avant de publier : ajoutez votre compte bancaire depuis votre tableau de bord. Stripe le vérifie automatiquement, puis vos ventes vous sont versées dessus.</p>
+      ${note ? `<p style="background:#F6F1E7;border-radius:12px;padding:12px 16px">${escapeHtml(note)}</p>` : ''}`,
+      { href: 'tableau-de-bord.html', label: 'Ouvrir mon tableau de bord' })
+    : layout('Votre demande de boutique', `
+      <p>Merci pour votre intérêt. Votre demande pour <b>${escapeHtml(app.shop_name)}</b> n'a pas été retenue pour le moment.</p>
+      ${note ? `<p style="background:#F6F1E7;border-radius:12px;padding:12px 16px"><b>Motif :</b> ${escapeHtml(note)}</p>` : ''}
+      <p>Vous pouvez corriger votre demande et la renvoyer, ou nous écrire à aide@akwaone.ca.</p>`,
+      { href: 'devenir-vendeur.html', label: 'Refaire une demande' });
+  return sendEmail(to, approved ? 'Votre boutique AkwaOne est approuvée' : 'Votre demande de boutique AkwaOne', html);
+}
+
 module.exports = {
-  escapeHtml, sendEmail, layout, notifyUser,
+  escapeHtml, sendEmail, layout, notifyUser, accountEmail, sellerApplicationToTeam, sellerApplicationDecided,
   orderConfirmed, orderCancelled, bookingReminder, disputeOpened, disputeDecided, orderDelivered, orderShipped, newMessage,
 };

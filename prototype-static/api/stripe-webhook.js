@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const { send } = require('./_stripe');
 const { retrieveSession, recordPaidSession } = require('./_orders');
+const { recordPayoutStatus } = require('./payments');
 const { retrievePlanSession, isPlanSession, recordSellerPlan, updateSubscriptionStatus } = require('./_seller-plans');
 
 const TOLERANCE_SECONDS = 300;
@@ -29,7 +30,9 @@ module.exports = async (req, res) => {
   if (!secret) return send(res, 503, { error: 'STRIPE_WEBHOOK_SECRET manquant' });
 
   const raw = await readRaw(req);
-  if (!verifySignature(raw, req.headers['stripe-signature'], secret)) return send(res, 400, { error: 'Signature invalide' });
+  // Les événements des comptes vendeurs (Connect) peuvent arriver par un second endpoint Stripe, avec son propre secret.
+  const secrets = [secret, process.env.STRIPE_CONNECT_WEBHOOK_SECRET].filter(Boolean);
+  if (!secrets.some((s) => verifySignature(raw, req.headers['stripe-signature'], s))) return send(res, 400, { error: 'Signature invalide' });
 
   const event = JSON.parse(raw);
   try {
@@ -51,6 +54,11 @@ module.exports = async (req, res) => {
       if ((subscription.metadata || {}).kind === 'seller_plan' && subscription.metadata.app_mode !== 'demo') {
         await updateSubscriptionStatus(subscription, event.type === 'customer.subscription.deleted');
       }
+    }
+    // Compte de versement d'un vendeur (événement Connect) : vérification Stripe terminée ou compte bloqué.
+    if (event.type === 'account.updated') {
+      const a = event.data.object;
+      await recordPayoutStatus(a.id, !!a.payouts_enabled);
     }
     return send(res, 200, { received: true });
   } catch (err) {
